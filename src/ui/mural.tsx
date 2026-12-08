@@ -7,6 +7,7 @@ import { BotaoCard } from "./botaoCard";
 import { nomeDe, Porcentagens, Retrato } from "./cerimonia";
 import { Vazio } from "./comum";
 import { useCategorias, useMapaParticipantes, useResultados } from "./contexto";
+import { ImagemCategoria } from "./imagemCategoria";
 
 export function ListaPremios({
   ocultar,
@@ -39,7 +40,10 @@ export function ListaPremios({
         const meu = !!eu && r.vencedores.includes(eu);
         return (
           <li key={r.cat} className={`premio ${meu ? "meu" : ""}`}>
-            <h3 className="premio-categoria">{cat?.titulo ?? "Categoria removida"}</h3>
+            <div className="premio-topo">
+              {cat?.img ? <ImagemCategoria id={cat.id} className="miniatura" /> : null}
+              <h3 className="premio-categoria">{cat?.titulo ?? "Categoria removida"}</h3>
+            </div>
             {r.vencedores.length === 0 ? (
               <p className="dica">Ninguém votou nesta categoria.</p>
             ) : (

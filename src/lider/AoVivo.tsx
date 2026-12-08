@@ -35,7 +35,7 @@ import {
   type Modo,
 } from "../lib/oscar";
 import { BotaoCard } from "../ui/botaoCard";
-import { AnelTempo, formatarTempo, nomeDe, Porcentagens, Retrato, useRestante } from "../ui/cerimonia";
+import { AnelTempo, fimDesfile, formatarTempo, nomeDe, Porcentagens, Retrato, useRestante } from "../ui/cerimonia";
 import { Confirmar, useAvisar } from "../ui/comum";
 import {
   useAjustes,
@@ -50,6 +50,7 @@ import {
   useVotantes,
 } from "../ui/contexto";
 import { tocar } from "../ui/efeitos";
+import { ImagemCategoria } from "../ui/imagemCategoria";
 import { linkDoTelao } from "../ui/qr";
 import { Votacao } from "../ui/votacao";
 import type { Aba } from "./Painel";
@@ -234,6 +235,7 @@ function PassoCategoria({ e, cat }: { e: Estado; cat: Categoria }) {
   };
   return (
     <section className="cartao passo">
+      {cat.img ? <ImagemCategoria id={cat.id} className="passo-imagem" /> : null}
       <h2 className="passo-categoria">{cat.titulo}</h2>
       {cat.descricao && <p className="dica">{cat.descricao}</p>}
       {feita ? (
@@ -399,6 +401,10 @@ function PassoIndicados({ e, cat }: { e: Estado; cat: Categoria }) {
       ) : (
         <>
           <p className="passo-rotulo">Indicados no telão</p>
+          <p className="dica">
+            O telão faz o desfile no tapete vermelho, um por um (uns {Math.ceil(fimDesfile(e.indicados.length) / 1000)}{" "}
+            segundos). Abra a votação quando o último aparecer.
+          </p>
           <ul className="fila-indicados pequena">
             {e.indicados.map((id) => (
               <li key={id}>

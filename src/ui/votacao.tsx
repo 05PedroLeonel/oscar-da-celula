@@ -8,6 +8,7 @@ import { AnelTempo, Retrato, useRestante } from "./cerimonia";
 import { useAvisar } from "./comum";
 import { useAjustes, useCategorias, useEstado, useMapaParticipantes, useMotor, useVersaoDocs } from "./contexto";
 import { tocar, vibrar } from "./efeitos";
+import { ImagemCategoria } from "./imagemCategoria";
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -108,6 +109,7 @@ export function Votacao({ compacta }: { compacta?: boolean }) {
   return (
     <section className={`votacao ${compacta ? "compacta" : ""}`} aria-label={indicacao ? "Indicação" : "Votação"}>
       <header className="votacao-topo">
+        {cat?.img ? <ImagemCategoria id={cat.id} className="votacao-imagem" /> : null}
         <div>
           <p className="votacao-etapa">
             {indicacao

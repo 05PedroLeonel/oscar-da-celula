@@ -251,8 +251,34 @@ export function fanfarra(): void {
   tympano(1.7, 0.35);
 }
 
-export function aplausos(seg = 6): void {
-  tocarBuffer(`aplausos${seg}`, gerarAplausos(seg), 1);
+export function aplausos(seg = 6, volume = 1): void {
+  tocarBuffer(`aplausos${seg}`, gerarAplausos(seg), volume);
+}
+
+/** Obturador de câmera: dois estalos curtinhos (o espelho sobe e desce). */
+function gerarClique(sr: number) {
+  const b = novoBuffer(sr, 0.12);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = b.getChannelData(ch);
+    let hp = 0;
+    let ant = 0;
+    for (let i = 0; i < d.length; i++) {
+      const t = i / sr;
+      const x = aleatorio();
+      hp = 0.7 * (hp + x - ant);
+      ant = x;
+      const a = Math.exp(-t / 0.0025) * 0.9;
+      const b2 = t > 0.055 ? Math.exp(-(t - 0.055) / 0.004) * 0.55 : 0;
+      d[i] = hp * (a + b2);
+    }
+  }
+  return b;
+}
+
+/** Paparazzi: vários cliques de câmera espalhados numa janela de tempo. */
+export function cliques(quantidade = 8, janela = 1.2, volume = 0.45): void {
+  for (let i = 0; i < quantidade; i++)
+    tocarBuffer("clique", gerarClique, volume * (0.55 + Math.random() * 0.45), Math.random() * janela);
 }
 
 export function vuuush(): void {

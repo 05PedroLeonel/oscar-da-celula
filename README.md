@@ -21,9 +21,12 @@ Site: https://05pedroleonel.github.io/oscar-da-celula/
 
 - Abra pelo botão **Abrir o telão** da página inicial, pelo link em Ajustes ou por "Este computador é o telão".
 - Um clique liga o som e a tela cheia. Depois, tudo é controlado pelo celular do líder; o telão só assiste.
-- Mostra: tapete vermelho com as fotos e o QR, categoria, contagem com "X de Y já votaram", indicados entrando um a
-  um, votação encerrada, **revelação** (luzes, rufar de tambores, envelope abrindo, holofote, foto na moldura, nome,
-  confete, fanfarra e aplausos, depois as porcentagens), cronômetro do **discurso** e o **mural** dos vencedores.
+- Mostra: tapete vermelho com as fotos e o QR, categoria (com a **imagem** dela, se tiver), contagem com "X de Y já
+  votaram", o **desfile dos indicados** (o tapete vermelho desenrola, cada indicado entra como silhueta, os holofotes
+  procuram, acham a pessoa com flashes de câmera e palmas, e ela vai para o lado), votação encerrada, **revelação**
+  (luzes, rufar de tambores, envelope abrindo, holofote, foto na moldura em cima do tapete, nome, confete, fanfarra e
+  aplausos, depois as porcentagens), cronômetro do **discurso** e o **mural** dos vencedores.
+- Nos celulares, os indicados aparecem junto com o telão (um por um), e quem foi indicado recebe o aviso.
 - Os sons são gerados na hora, sem arquivos. A tela fica sempre acesa enquanto o telão estiver aberto.
 
 **Líder (painel)**
@@ -34,7 +37,8 @@ Site: https://05pedroleonel.github.io/oscar-da-celula/
   Empate: votação rápida só entre os empatados, ou revelar o empate.
 - Três jeitos de sair os indicados, por categoria: **o pessoal indica** (os mais indicados vão para a votação), **os
   líderes escolhem** ou **todo mundo concorre**.
-- **Categorias**: começa com 15 e tem **100 prontas** para escolher; criar, editar, mudar a ordem e apagar.
+- **Categorias**: começa com 15 e tem **100 prontas** para escolher; criar, editar, mudar a ordem e apagar. Cada uma
+  pode ter uma **imagem** (reduzida no celular do líder), que aparece no telão e nos celulares.
 - **Pessoas**: quem entrou pelo celular e quem os líderes adicionaram **sem celular** (com foto: concorre, mas não
   vota). Líder também pode entrar como participante e votar pela aba Ao vivo.
 - **Resultados**: vencedores, votos, card de cada um, mostrar de novo no telão e refazer.

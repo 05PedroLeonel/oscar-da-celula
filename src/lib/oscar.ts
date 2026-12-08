@@ -39,7 +39,12 @@ export interface Categoria {
   descricao: string;
   ordem: number;
   modo: Modo;
+  /** quando a imagem da categoria foi trocada (sem imagem: ausente) */
+  img?: number;
 }
+
+/** Onde fica a imagem da categoria (documento img/<id>, escrito pelos líderes). */
+export const idImagemCategoria = (catId: string) => `cat-${catId}`;
 
 const texto = (x: unknown, max: number): x is string => typeof x === "string" && x.trim().length > 0 && x.length <= max;
 
@@ -52,7 +57,8 @@ export function categoriaValida(c: unknown): c is Categoria {
     typeof x.descricao === "string" &&
     x.descricao.length <= LIMITES.descricao &&
     typeof x.ordem === "number" &&
-    MODOS.includes(x.modo)
+    MODOS.includes(x.modo) &&
+    (x.img === undefined || x.img === null || typeof x.img === "number")
   );
 }
 

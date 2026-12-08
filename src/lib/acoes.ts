@@ -11,6 +11,7 @@ import {
   ESTADO_INICIAL,
   ID_GAB,
   ID_VIVO,
+  idImagemCategoria,
   LIMITES,
   maisVotados,
   maxEscolhas,
@@ -140,7 +141,20 @@ export function adicionarSugestoes(m: Motor, lista: Sugestao[]): void {
 }
 
 export function removerCategoria(m: Motor, id: string): void {
+  const c = categorias(m.doc(m.t.cont)).find((x) => x.id === id);
   m.escrever(m.t.cont, { [`cat:${id}`]: null });
+  if (c?.img) m.escrever(m.t.img(idImagemCategoria(id)), { d: null });
+}
+
+/** Imagem da categoria (aparece no telão e nos celulares). null tira a imagem. */
+export function definirImagemCategoria(m: Motor, catId: string, dataUrl: string | null): void {
+  const c = categorias(m.doc(m.t.cont)).find((x) => x.id === catId);
+  if (!c) return;
+  if (!dataUrl && !c.img) return;
+  m.escrever(m.t.img(idImagemCategoria(catId)), { d: dataUrl });
+  const { img: _antiga, ...resto } = c;
+  void _antiga;
+  m.escrever(m.t.cont, { [`cat:${catId}`]: dataUrl ? { ...resto, img: Date.now() } : resto });
 }
 
 export function ordenarCategorias(m: Motor, ids: string[]): void {

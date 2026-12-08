@@ -8,7 +8,16 @@ import mqtt from "mqtt";
 import * as Acoes from "../src/lib/acoes.ts";
 import { criarGenese } from "../src/lib/celula.ts";
 import { Motor } from "../src/lib/motor.ts";
-import { categorias, estadoDe, ID_GAB, ID_VIVO, pendentes, resultados, votantesDe } from "../src/lib/oscar.ts";
+import {
+  categorias,
+  estadoDe,
+  ID_GAB,
+  ID_VIVO,
+  idImagemCategoria,
+  pendentes,
+  resultados,
+  votantesDe,
+} from "../src/lib/oscar.ts";
 import { RELAYS_PADRAO } from "../src/lib/relay.ts";
 
 const inicio = Date.now();
@@ -59,9 +68,21 @@ try {
   const B = bia.eu!.pid;
   const Cc = caio.eu!.pid;
 
-  // Categoria 1: o pessoal indica, depois vota.
+  // Categoria 1: o pessoal indica, depois vota. Antes, os líderes colocam uma imagem nela.
   const cats = categorias(lider.doc(lider.t.cont));
   const c1 = cats[0];
+  const IMG = "data:image/jpeg;base64,SU1BR0VNIERBIENBVEVHT1JJQQ==";
+  Acoes.definirImagemCategoria(lider, c1.id, IMG);
+  await esperar("telão e celulares recebem a imagem da categoria", () =>
+    [telao, ana].every(
+      (m) =>
+        m.imagem(idImagemCategoria(c1.id)) === IMG &&
+        typeof categorias(m.doc(m.t.cont)).find((c) => c.id === c1.id)?.img === "number",
+    ),
+  );
+  Acoes.definirImagemCategoria(lider, c1.id, null);
+  await esperar("imagem tirada some do telão", () => telao.imagem(idImagemCategoria(c1.id)) === null);
+  Acoes.definirImagemCategoria(lider, c1.id, IMG);
   Acoes.irParaCategoria(lider, c1.id);
   Acoes.abrirIndicacao(lider);
   await esperar("participantes veem a indicação aberta", () =>

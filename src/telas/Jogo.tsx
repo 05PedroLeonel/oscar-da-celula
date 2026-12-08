@@ -8,7 +8,9 @@ import { BotaoCard } from "../ui/botaoCard";
 import {
   AnelTempo,
   Estrela,
+  fimDesfile,
   formatarTempo,
+  momentoIndicado,
   nomeDe,
   Porcentagens,
   Retrato,
@@ -31,6 +33,7 @@ import {
 } from "../ui/contexto";
 import { confete, tocar, vibrar } from "../ui/efeitos";
 import { Marca, StatusConexao } from "../ui/marca";
+import { ImagemCategoria } from "../ui/imagemCategoria";
 import { ListaPremios } from "../ui/mural";
 import { Votacao } from "../ui/votacao";
 import { EscolherFoto, LoginLider } from "./Entrada";
@@ -246,6 +249,7 @@ function ProximaCategoria({ e }: { e: Estado }) {
       <p className="palco-sobre">
         Categoria {posicao} de {total}
       </p>
+      {cat.img ? <ImagemCategoria id={cat.id} className="palco-imagem" /> : null}
       <h1 className="palco-titulo grande">{cat.titulo}</h1>
       {cat.descricao && <p className="palco-descricao">{cat.descricao}</p>}
       <p className="palco-texto">
@@ -255,26 +259,54 @@ function ProximaCategoria({ e }: { e: Estado }) {
   );
 }
 
+/** Os indicados aparecem no celular junto com o telão: cada um quando o holofote acha a pessoa. */
 function Indicados({ e }: { e: Estado }) {
   const { cat } = useCategoria(e);
   const mapa = useMapaParticipantes();
+  const eu = useEu();
+  const n = e.indicados.length;
+  const { inicio, atrasado } = useInicioLocal(e.cat ? `ind:${e.cat}:${e.t}` : null, e.t);
+  const dt = useDecorrido(inicio, fimDesfile(n) + 200);
+  const visiveis = atrasado ? n : e.indicados.filter((_, i) => dt >= momentoIndicado(i)).length;
+  const avisados = useRef(atrasado ? n : 0);
+  const souIndicado = !!eu && e.indicados.slice(0, visiveis).includes(eu.id);
+
+  useEffect(() => {
+    if (visiveis <= avisados.current) return;
+    const novo = e.indicados[visiveis - 1];
+    avisados.current = visiveis;
+    if (eu && novo === eu.id) {
+      tocar("conquista");
+      vibrar([90, 60, 90, 60, 180]);
+      confete({ cores: ["#FFFFFF", "#DCE6F7", "#9CC0FF"], quantidade: 90 });
+    } else vibrar(25);
+  }, [visiveis, e.indicados, eu]);
+
   return (
     <section className="palco">
       <p className="palco-sobre">{cat?.titulo}</p>
-      <h1 className="palco-titulo">Os indicados são</h1>
-      {e.indicados.length ? (
+      {souIndicado && <p className="ganhei-selo">Você foi indicado!</p>}
+      <h1 className="palco-titulo">{visiveis < n ? "Olhe o tapete no telão…" : "Os indicados são"}</h1>
+      {n ? (
         <ul className="fila-indicados">
-          {e.indicados.map((id) => (
-            <li key={id}>
-              <Retrato p={mapa.get(id)} nome={nomeDe(id, mapa)} tamanho={88} />
-              <span>{nomeDe(id, mapa)}</span>
-            </li>
-          ))}
+          {e.indicados.map((id, i) =>
+            i < visiveis ? (
+              <li key={id} className="revelado">
+                <Retrato p={mapa.get(id)} nome={nomeDe(id, mapa)} tamanho={88} />
+                <span>{nomeDe(id, mapa)}</span>
+              </li>
+            ) : (
+              <li key={id} className="misterio" aria-label="Indicado ainda não revelado">
+                <Retrato nome="?" tamanho={88} apagado />
+                <span>?</span>
+              </li>
+            ),
+          )}
         </ul>
       ) : (
         <p className="palco-texto">Os líderes estão escolhendo os indicados.</p>
       )}
-      {e.indicados.length > 0 && <p className="palco-texto">A votação já vai abrir.</p>}
+      {n > 0 && visiveis === n && <p className="palco-texto">A votação já vai abrir.</p>}
     </section>
   );
 }

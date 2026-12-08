@@ -112,6 +112,16 @@ export function AnelTempo({
   );
 }
 
+/**
+ * Desfile dos indicados no tapete vermelho (telão e celulares usam os mesmos tempos, em ms):
+ * o tapete desenrola, cada indicado entra como silhueta, os holofotes acham a pessoa e ela vai para o lado.
+ */
+export const DESFILE = { intro: 1300, passo: 3600, andar: 1800, saida: 3200 } as const;
+/** Quando o indicado i aparece (holofote acende). */
+export const momentoIndicado = (i: number) => DESFILE.intro + i * DESFILE.passo + DESFILE.andar;
+/** Quando o desfile termina e todos ficam lado a lado. */
+export const fimDesfile = (n: number) => DESFILE.intro + n * DESFILE.passo + 300;
+
 const vistosLocal = new Map<string, number>();
 
 /**

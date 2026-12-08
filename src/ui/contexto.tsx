@@ -16,6 +16,7 @@ import {
   type Categoria,
   type Estado,
   type Resultado,
+  idImagemCategoria,
 } from "../lib/oscar";
 import { detalheDaSala, type SalaCfg } from "../lib/sala";
 import { extraDe, membroDe, porNome, type Participante } from "../lib/visao";
@@ -46,6 +47,14 @@ export function useCategorias(): Categoria[] {
   const v = useVersaoDocs();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => categorias(m.doc(m.t.cont)), [v]);
+}
+
+/** Imagem da categoria (data URL) ou null. */
+export function useImagemCategoria(id: string | null | undefined): string | null {
+  const m = useMotor();
+  const v = useVersaoDocs();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => (id ? m.imagem(idImagemCategoria(id)) : null), [v, id]);
 }
 
 export function useAjustes(): Ajustes {

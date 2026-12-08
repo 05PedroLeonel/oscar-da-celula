@@ -27,6 +27,7 @@ import {
   contInicial,
   estadoDe,
   ESTADO_INICIAL,
+  idImagemCategoria,
   maisVotados,
   maxEscolhas,
   pendentes,
@@ -68,6 +69,7 @@ test("tópicos da sala", () => {
   assert.deepEqual(classificar("ns/abc", t.vivo("cerimonia")), { tipo: "vivo", id: "cerimonia" });
   assert.deepEqual(classificar("ns/abc", t.gab("oscar")), { tipo: "gab", id: "oscar" });
   assert.deepEqual(classificar("ns/abc", t.img("x-abc123")), { tipo: "img", id: "x-abc123" });
+  assert.deepEqual(classificar("ns/abc", t.img("cat-cAb12")), { tipo: "img", id: "cat-cAb12" });
   assert.deepEqual(classificar("ns/abc", t.priv("p1")), { tipo: "priv", pid: "p1" });
   assert.equal(classificar("ns/abc", "ns/abc/vivo/a/b"), null);
   assert.equal(classificar("ns/abc", "ns/abc/perfil/../x"), null);
@@ -105,14 +107,18 @@ test("categorias e pessoas inválidas não aparecem; ajustes fora do limite são
     "cat:b": { id: "b", titulo: "Look do Ano", descricao: "x", ordem: 10, modo: "todos" },
     "cat:c": { id: "c", titulo: "", descricao: "", ordem: 5, modo: "pessoal" },
     "cat:d": { id: "d", titulo: "Ok", descricao: "", ordem: 1, modo: "outro" },
+    "cat:e": { id: "e", titulo: "Com imagem", descricao: "", ordem: 30, modo: "lider", img: 123 },
+    "cat:f": { id: "f", titulo: "Imagem errada", descricao: "", ordem: 40, modo: "lider", img: "x" },
     "pessoa:x-1": { id: "x-1", nome: "Vó Maria", cor: "#fff", criadoEm: 1 },
     "pessoa:p-2": { id: "p-2", nome: "Sem prefixo", cor: "#fff", criadoEm: 1 },
     ajustes: { segVotacao: 2, segIndicacao: 9999, indicados: 9, votoProprio: "sim" },
   });
   assert.deepEqual(
     categorias(cont).map((c) => c.id),
-    ["b", "a"],
+    ["b", "a", "e"],
   );
+  assert.equal(categorias(cont).find((c) => c.id === "e")?.img, 123);
+  assert.equal(idImagemCategoria("e"), "cat-e");
   assert.deepEqual(
     pessoasExtras(cont).map((p) => p.id),
     ["x-1"],

@@ -1,13 +1,15 @@
-// Telão (projetor): só assiste. Mostra o tapete com quem chegou e o QR Code, a categoria, a contagem
-// da indicação e da votação, os indicados, a revelação com envelope, holofote e confete, o discurso
-// e o mural. Quem controla é o celular do líder (aba Ao vivo).
+// Telão (projetor): só assiste. Mostra o tapete com quem chegou e o QR Code, a categoria (com a imagem),
+// a contagem da indicação e da votação, o desfile dos indicados no tapete vermelho, a revelação com
+// envelope, holofote e confete, o discurso e o mural. Quem controla é o celular do líder (aba Ao vivo).
 import { Expand, LoaderCircle, Mic, Minimize, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { maxEscolhas, type Categoria, type Estado, type Resultado } from "../lib/oscar";
 import type { Participante } from "../lib/visao";
 import {
   AnelTempo,
+  DESFILE,
   Estrela,
+  fimDesfile,
   formatarTempo,
   nomeDe,
   Porcentagens,
@@ -21,6 +23,7 @@ import {
   useAjustes,
   useCategorias,
   useEstado,
+  useImagemCategoria,
   useMapaParticipantes,
   useMotor,
   useNomeCelula,
@@ -191,9 +194,41 @@ function Cena({ e, som }: { e: Estado; som: boolean }) {
   else if (e.fase === "revelacao") corpo = <CenaRevelacao e={e} cat={cat} som={som} />;
   else corpo = <CenaDiscurso e={e} cat={cat} som={som} />;
   return (
-    <div key={chave} className="cena-troca">
-      {corpo}
+    <>
+      <FundoCategoria key={cat.id} cat={cat} />
+      <div key={chave} className="cena-troca">
+        {corpo}
+      </div>
+    </>
+  );
+}
+
+/** A imagem da categoria, desfocada e escura, atrás das cenas da categoria (some no desfile e na revelação). */
+function FundoCategoria({ cat }: { cat: Categoria }) {
+  const src = useImagemCategoria(cat.img ? cat.id : null);
+  if (!src) return null;
+  return (
+    <div className="telao-fundo-categoria" aria-hidden="true">
+      <img src={src} alt="" draggable={false} />
     </div>
+  );
+}
+
+/** Título da categoria no alto da cena, com a imagem dela ao lado (quando tem). */
+function CabecaCategoria({ cat, sobre }: { cat: Categoria; sobre: string }) {
+  const imagem = useImagemCategoria(cat.img ? cat.id : null);
+  return (
+    <header className={`cena-cabeca ${imagem ? "com-imagem" : ""}`}>
+      {imagem && (
+        <span className="cabeca-imagem">
+          <img src={imagem} alt="" draggable={false} />
+        </span>
+      )}
+      <div>
+        <p className="cena-sobre">{sobre}</p>
+        <h1 className="cena-titulo">{cat.titulo}</h1>
+      </div>
+    </header>
   );
 }
 
@@ -296,18 +331,28 @@ function CenaCategoria({
   som: boolean;
 }) {
   const vivo = useAoVivo(`cat:${cat.id}:${e.t}`, e.t);
+  const imagem = useImagemCategoria(cat.img ? cat.id : null);
   useEffect(() => {
     if (som && vivo) Som.vuuush();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <div className="cena cena-categoria">
-      <p className="cena-sobre">
-        Categoria {posicao} de {total}
-      </p>
-      <h1 className="categoria-titulo">{cat.titulo}</h1>
-      {cat.descricao && <p className="categoria-descricao">{cat.descricao}</p>}
-      <Estrela tamanho={28} className="categoria-estrela" />
+    <div className={`cena cena-categoria ${imagem ? "com-imagem" : ""}`}>
+      {imagem && (
+        <figure className="categoria-imagem">
+          <span>
+            <img src={imagem} alt="" draggable={false} />
+          </span>
+        </figure>
+      )}
+      <div className="categoria-textos">
+        <p className="cena-sobre">
+          Categoria {posicao} de {total}
+        </p>
+        <h1 className="categoria-titulo">{cat.titulo}</h1>
+        {cat.descricao && <p className="categoria-descricao">{cat.descricao}</p>}
+        <Estrela tamanho={28} className="categoria-estrela" />
+      </div>
     </div>
   );
 }
@@ -334,10 +379,7 @@ function CenaRodada({ e, cat, som }: { e: Estado; cat: Categoria; som: boolean }
 
   return (
     <div className="cena cena-rodada">
-      <header className="cena-cabeca">
-        <p className="cena-sobre">{indicacao ? "Indicação" : e.desempate ? "Desempate" : "Votação"}</p>
-        <h1 className="cena-titulo">{cat.titulo}</h1>
-      </header>
+      <CabecaCategoria cat={cat} sobre={indicacao ? "Indicação" : e.desempate ? "Desempate" : "Votação"} />
       <div className="rodada-meio">
         <AnelTempo restante={restante} duracao={duracao} tamanho={0} />
         <div className="rodada-info">
@@ -371,48 +413,194 @@ function CenaRodada({ e, cat, som }: { e: Estado; cat: Categoria; som: boolean }
 
 // --------------------------------------------------------------------------- indicados
 
+type EstadoDesfile = "espera" | "andando" | "aceso" | "lado" | "final";
+
+/** Onde fica cada indicado (centro x e topo y em --u, escala do retrato de 16u). */
+function posicaoDesfile(i: number, n: number, estado: EstadoDesfile): { x: number; y: number; s: number } {
+  if (estado === "final") {
+    const s = n <= 3 ? 0.9 : n <= 5 ? 0.68 : 0.5;
+    const passo = 16 * s + (n <= 3 ? 6 : 3.4);
+    return { x: 50 + (i - (n - 1) / 2) * passo, y: n <= 3 ? 16 : 19, s };
+  }
+  if (estado === "lado") {
+    const lado = i % 2 === 0 ? -1 : 1;
+    const k = Math.floor(i / 2);
+    return { x: 50 + lado * (21.5 + k * 10.5), y: 25.5 - k * 1.2, s: 0.5 - k * 0.035 };
+  }
+  return { x: 50, y: 21, s: 1 };
+}
+
 function CenaIndicados({ e, cat, som }: { e: Estado; cat: Categoria; som: boolean }) {
   const mapa = useMapaParticipantes();
-  const vivo = useAoVivo(`ind:${cat.id}:${e.t}`, e.t);
-  const [visiveis, setVisiveis] = useState(vivo ? 0 : e.indicados.length);
-
-  useEffect(() => {
-    if (!vivo) return;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    e.indicados.forEach((_, i) => {
-      timers.push(
-        setTimeout(
-          () => {
-            setVisiveis(i + 1);
-            if (som) Som.brilho();
-          },
-          900 + i * 750,
-        ),
-      );
-    });
-    return () => timers.forEach(clearTimeout);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const n = e.indicados.length;
+  const { inicio, atrasado } = useInicioLocal(`ind:${cat.id}:${e.t}`, e.t);
+  const fim = fimDesfile(n);
+  const dt = useDecorrido(inicio, fim + 600);
+  const t = atrasado ? Number.POSITIVE_INFINITY : dt;
+  const acabou = n === 0 || t >= fim;
+  const estados: EstadoDesfile[] = e.indicados.map((_, i) => {
+    if (acabou) return "final";
+    const comeco = DESFILE.intro + i * DESFILE.passo;
+    if (t < comeco) return "espera";
+    if (t < comeco + DESFILE.andar) return "andando";
+    if (t < comeco + DESFILE.saida) return "aceso";
+    return "lado";
+  });
+  const atual = estados.findIndex((x) => x === "andando" || x === "aceso");
+  const momento = atual < 0 ? "" : `${atual}:${estados[atual]}`;
+  const focado = atual >= 0 && estados[atual] === "aceso";
+
+  // Sons de cada momento: entrada (vuuush), holofote (brilho, câmeras, palmas).
+  const ultimo = useRef("");
+  useEffect(() => {
+    if (!momento || momento === ultimo.current) return;
+    ultimo.current = momento;
+    if (!som) return;
+    if (momento.endsWith("andando")) Som.vuuush();
+    else {
+      Som.brilho();
+      Som.cliques(9, 1.4);
+      Som.aplausos(3, 0.55);
+    }
+  }, [momento, som]);
+
   return (
-    <div className="cena cena-indicados">
-      <header className="cena-cabeca">
-        <p className="cena-sobre">Os indicados para</p>
-        <h1 className="cena-titulo">{cat.titulo}</h1>
-      </header>
-      {n === 0 ? (
-        <p className="cena-texto">Aguardando os indicados…</p>
-      ) : (
-        <ul className={`fila-telao ${n <= 3 ? "grande" : n <= 5 ? "media" : ""}`}>
-          {e.indicados.map((id, i) => (
-            <li key={id} className={i < visiveis ? "visivel" : ""}>
+    <div className={`cena cena-desfile ${acabou ? "acabou" : ""} ${focado ? "focado" : ""}`}>
+      <div className="desfile-palco">
+        <Tapete animar={!atrasado} />
+        <div className="desfile-feixes" aria-hidden="true">
+          <span className="feixe esquerda" />
+          <span className="feixe direita" />
+        </div>
+        <span className="desfile-foco" aria-hidden="true" />
+        {atual >= 0 && <Flashes key={momento} muitos={focado} />}
+        <header className="desfile-cabeca">
+          <p className="cena-sobre">{n === 1 ? "A indicada ou o indicado para" : "Os indicados para"}</p>
+          <h1 className="cena-titulo">{cat.titulo}</h1>
+        </header>
+        {n === 0 && <p className="cena-texto desfile-vazio">Aguardando os indicados…</p>}
+        {e.indicados.map((id, i) => {
+          const estado = estados[i];
+          const { x, y, s } = posicaoDesfile(i, n, estado);
+          return (
+            <div
+              key={id}
+              className={`desfile-pessoa ${estado}`}
+              style={{ translate: `calc(var(--u) * ${x - 8}) calc(var(--u) * ${y})`, scale: `${s}` }}
+            >
               <Retrato p={mapa.get(id)} nome={nomeDe(id, mapa)} tamanho={0} />
-              <span>{nomeDe(id, mapa)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+              <span className="desfile-nome">{nomeDe(id, mapa)}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Tapete vermelho em perspectiva, com pedestais e cordas de veludo; desenrola quando a cena começa. */
+function Tapete({ animar, apagado }: { animar: boolean; apagado?: boolean }) {
+  const pedestais = [
+    { x: 39.4, y: 24, h: 2.2, w: 0.36 },
+    { x: 34.5, y: 30, h: 3.2, w: 0.5 },
+    { x: 27, y: 39, h: 4.8, w: 0.74 },
+    { x: 16.4, y: 52, h: 7.2, w: 1.08 },
+  ];
+  const lados = [1, -1].map((lado) => pedestais.map((p) => ({ ...p, x: lado === 1 ? p.x : 100 - p.x })));
+  return (
+    <div className={`tapete ${animar ? "desenrolar" : ""} ${apagado ? "apagado" : ""}`} aria-hidden="true">
+      <svg viewBox="0 0 100 56.25" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="tapete-cor" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#24030a" />
+            <stop offset="0.3" stopColor="#5c0818" />
+            <stop offset="1" stopColor="#b3162f" />
+          </linearGradient>
+          <radialGradient id="tapete-brilho" cx="0.5" cy="0.55" r="0.55">
+            <stop offset="0" stopColor="#ffffff" stopOpacity="0.2" />
+            <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="tapete-metal" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#8a99bb" />
+            <stop offset="0.45" stopColor="#ffffff" />
+            <stop offset="1" stopColor="#9aa9c8" />
+          </linearGradient>
+          <radialGradient id="tapete-porta" cx="0.5" cy="1" r="0.6">
+            <stop offset="0" stopColor="#ffffff" stopOpacity="0.55" />
+            <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+          </radialGradient>
+          <pattern id="tapete-trama" width="2" height="0.7" patternUnits="userSpaceOnUse">
+            <rect width="2" height="0.22" fill="#000000" fillOpacity="0.12" />
+          </pattern>
+        </defs>
+        <ellipse cx="50" cy="19.6" rx="11" ry="5" fill="url(#tapete-porta)" />
+        <polygon points="44,19.5 56,19.5 84,56.25 16,56.25" fill="url(#tapete-cor)" />
+        <polygon points="44,19.5 56,19.5 84,56.25 16,56.25" fill="url(#tapete-trama)" />
+        <polygon points="44,19.5 56,19.5 84,56.25 16,56.25" fill="url(#tapete-brilho)" />
+        <line x1="44.6" y1="19.5" x2="17.4" y2="56.25" stroke="#ffffff" strokeOpacity="0.5" strokeWidth="0.16" />
+        <line x1="55.4" y1="19.5" x2="82.6" y2="56.25" stroke="#ffffff" strokeOpacity="0.5" strokeWidth="0.16" />
+        {lados.map((lado, l) => (
+          <g key={l}>
+            {lado.slice(0, -1).map((p, k) => {
+              const q = lado[k + 1];
+              const y1 = p.y - p.h * 0.8;
+              const y2 = q.y - q.h * 0.8;
+              const sag = (p.h + q.h) * 0.32;
+              return (
+                <path
+                  key={k}
+                  d={`M${p.x} ${y1} Q${(p.x + q.x) / 2} ${(y1 + y2) / 2 + sag} ${q.x} ${y2}`}
+                  fill="none"
+                  stroke="#4f0814"
+                  strokeWidth={(p.w + q.w) * 0.42}
+                  strokeLinecap="round"
+                />
+              );
+            })}
+            {lado.map((p, k) => (
+              <g key={k}>
+                <rect x={p.x - p.w / 2} y={p.y - p.h} width={p.w} height={p.h} rx={p.w / 3} fill="url(#tapete-metal)" />
+                <circle cx={p.x} cy={p.y - p.h} r={p.w * 0.85} fill="url(#tapete-metal)" />
+                <ellipse cx={p.x} cy={p.y} rx={p.w * 1.6} ry={p.w * 0.45} fill="#c9d3ea" fillOpacity="0.55" />
+              </g>
+            ))}
+          </g>
+        ))}
+      </svg>
+      {animar && <span className="tapete-borda" />}
+    </div>
+  );
+}
+
+/** Flashes das câmeras dos dois lados do tapete. */
+function Flashes({ muitos }: { muitos: boolean }) {
+  const lista = useMemo(() => {
+    const q = muitos ? 14 : 4;
+    return Array.from({ length: q }, (_, k) => {
+      const esquerda = k % 2 === 0;
+      return {
+        x: esquerda ? 2 + Math.random() * 20 : 78 + Math.random() * 20,
+        y: 20 + Math.random() * 32,
+        atraso: Math.random() * (muitos ? 1.4 : 1.6),
+        tam: 3 + Math.random() * 3,
+      };
+    });
+  }, [muitos]);
+  return (
+    <div className="flashes" aria-hidden="true">
+      {lista.map((f, k) => (
+        <span
+          key={k}
+          className="flash"
+          style={{
+            left: `calc(var(--u) * ${f.x})`,
+            top: `calc(var(--u) * ${f.y})`,
+            width: `calc(var(--u) * ${f.tam})`,
+            height: `calc(var(--u) * ${f.tam})`,
+            animationDelay: `${f.atraso}s`,
+          }}
+        />
+      ))}
     </div>
   );
 }
@@ -423,10 +611,7 @@ function CenaApuracao({ e, cat }: { e: Estado; cat: Categoria }) {
   const mapa = useMapaParticipantes();
   return (
     <div className="cena cena-apuracao">
-      <header className="cena-cabeca">
-        <p className="cena-sobre">Votação encerrada</p>
-        <h1 className="cena-titulo">{cat.titulo}</h1>
-      </header>
+      <CabecaCategoria cat={cat} sobre="Votação encerrada" />
       {e.indicados.length <= 8 && (
         <ul className="fila-telao pequena apagada">
           {e.indicados.map((id) => (
@@ -521,6 +706,11 @@ function CenaRevelacao({ e, cat, som }: { e: Estado; cat: Categoria; som: boolea
 
       {mostrandoVencedor && r && (
         <>
+          <div className="revelacao-tapete" aria-hidden="true">
+            <div className="desfile-palco">
+              <Tapete animar={false} apagado />
+            </div>
+          </div>
           <div className="revelacao-flash" aria-hidden="true" />
           <div className="revelacao-foco" aria-hidden="true" />
           {vencedores.length === 0 ? (

@@ -6,7 +6,8 @@ import * as Acoes from "../lib/acoes";
 import { DICAS_MODO, LIMITES, MODOS, ROTULOS_MODO, type Categoria, type Modo } from "../lib/oscar";
 import { SUGESTOES } from "../lib/sugestoes";
 import { Confirmar, Folha, useAvisar, Vazio } from "../ui/comum";
-import { useCategorias, useMotor, useResultados } from "../ui/contexto";
+import { useCategorias, useImagemCategoria, useMotor, useResultados } from "../ui/contexto";
+import { EscolherImagemCategoria, ImagemCategoria } from "../ui/imagemCategoria";
 import { tocar } from "../ui/efeitos";
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -60,6 +61,7 @@ export function Categorias() {
           {cats.map((c, i) => (
             <li key={c.id} className={res.has(c.id) ? "entregue" : ""}>
               <span className="cat-num">{i + 1}</span>
+              {c.img ? <ImagemCategoria id={c.id} className="miniatura" /> : null}
               <div className="cat-textos">
                 <strong>{c.titulo}</strong>
                 {c.descricao && <span>{c.descricao}</span>}
@@ -118,13 +120,15 @@ export function Categorias() {
       <EditarCategoria
         alvo={editar}
         aoFechar={() => setEditar(null)}
-        aoSalvar={(titulo, descricao, modo) => {
+        aoSalvar={(titulo, descricao, modo, imagem) => {
           if (editar === "nova") {
             const c = Acoes.novaCategoria(m, titulo, descricao);
             if (modo !== c.modo) Acoes.salvarCategoria(m, { ...c, modo });
+            if (imagem) Acoes.definirImagemCategoria(m, c.id, imagem);
             avisar({ texto: "Categoria criada.", tipo: "ok" });
           } else if (editar) {
             Acoes.salvarCategoria(m, { ...editar, titulo, descricao, modo });
+            if (imagem !== undefined) Acoes.definirImagemCategoria(m, editar.id, imagem);
             avisar({ texto: "Categoria salva.", tipo: "ok" });
           }
           setEditar(null);
@@ -174,12 +178,15 @@ function EditarCategoria({
 }: {
   alvo: Categoria | "nova" | null;
   aoFechar: () => void;
-  aoSalvar: (titulo: string, descricao: string, modo: Modo) => void;
+  /** imagem: undefined = não mexeu; null = tirou; texto = nova imagem */
+  aoSalvar: (titulo: string, descricao: string, modo: Modo, imagem: string | null | undefined) => void;
 }) {
   const atual = alvo && alvo !== "nova" ? alvo : null;
+  const imagemAtual = useImagemCategoria(atual?.img ? atual.id : null);
   const [titulo, setTitulo] = useState("");
   const [descricao, setDescricao] = useState("");
   const [modo, setModo] = useState<Modo>("pessoal");
+  const [imagem, setImagem] = useState<string | null | undefined>(undefined);
   const [aberto, setAberto] = useState<string | null>(null);
   const chave = alvo === "nova" ? "nova" : (atual?.id ?? null);
   if (chave !== aberto) {
@@ -187,6 +194,7 @@ function EditarCategoria({
     setTitulo(atual?.titulo ?? "");
     setDescricao(atual?.descricao ?? "");
     setModo(atual?.modo ?? "pessoal");
+    setImagem(undefined);
   }
   const t = titulo.replace(/\s+/g, " ").trim();
   return (
@@ -195,7 +203,7 @@ function EditarCategoria({
         className="form-categoria"
         onSubmit={(ev) => {
           ev.preventDefault();
-          if (t.length >= 2) aoSalvar(t, descricao.trim(), modo);
+          if (t.length >= 2) aoSalvar(t, descricao.trim(), modo, imagem);
         }}
       >
         <h2 className="folha-titulo">{atual ? "Editar categoria" : "Nova categoria"}</h2>
@@ -221,6 +229,10 @@ function EditarCategoria({
             {descricao.length}/{LIMITES.descricao}
           </small>
         </label>
+        <fieldset className="campo">
+          <legend>Imagem (aparece no telão e nos celulares)</legend>
+          <EscolherImagemCategoria imagem={imagem === undefined ? imagemAtual : imagem} aoMudar={setImagem} />
+        </fieldset>
         <fieldset className="campo">
           <legend>Como saem os indicados</legend>
           <div className="opcoes-modo">
