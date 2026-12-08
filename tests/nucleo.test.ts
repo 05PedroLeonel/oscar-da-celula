@@ -27,7 +27,9 @@ import {
   contInicial,
   estadoDe,
   ESTADO_INICIAL,
+  classificacao,
   idImagemCategoria,
+  lugarDe,
   maisVotados,
   maxEscolhas,
   pendentes,
@@ -35,11 +37,15 @@ import {
   pessoasExtras,
   proximaCategoria,
   resultados,
+  resultadoValido,
   rodadaAberta,
+  semVotos,
   votantesDe,
   type Categoria,
   type Resultado,
 } from "../src/lib/oscar.ts";
+import { mesclarDesempate } from "../src/lib/acoes.ts";
+import { etapaRevelacao, momentoDoPasso, REVELACAO, roteiroRevelacao } from "../src/lib/revelacao.ts";
 import { abrirSala, chaveDaSala, identidadeNormalizada, selarSala } from "../src/lib/sala.ts";
 import { PADRAO, SUGESTOES } from "../src/lib/sugestoes.ts";
 import { classificar, topicos } from "../src/lib/topicos.ts";
@@ -281,4 +287,115 @@ test("sala fechada guarda a validade das salas temporárias", async () => {
   const token = "a".repeat(43) + "." + "b".repeat(22);
   const env = await selarSala(chave, topico, { ...id, token, criadoEm: 1, expiraEm: 5000 });
   assert.equal((await abrirSala(chave, topico, env))?.expiraEm, 5000);
+});
+
+/** Resultado de teste a partir dos votos de cada indicado. */
+const resultadoCom = (votos: Record<string, number>, extra: Partial<Resultado> = {}): Resultado => {
+  const indicados = Object.keys(votos);
+  const max = Math.max(0, ...Object.values(votos));
+  return {
+    cat: "c",
+    vencedores: max > 0 ? indicados.filter((id) => votos[id] === max) : [],
+    indicados,
+    votos,
+    total: Object.values(votos).reduce((a, b) => a + b, 0),
+    nomes: {},
+    quando: 1,
+    ...extra,
+  };
+};
+
+test("classificação: 1º, 2º, 3º...; empate divide o lugar; sem voto fica sem lugar", () => {
+  const r = resultadoCom({ a: 2, b: 5, c: 2, d: 0, e: 1 });
+  assert.deepEqual(
+    classificacao(r).map((l) => [l.lugar, l.ids, l.votos]),
+    [
+      [1, ["b"], 5],
+      [2, ["a", "c"], 2],
+      [3, ["e"], 1],
+    ],
+  );
+  assert.deepEqual(semVotos(r), ["d"]);
+  assert.equal(lugarDe(r, "c"), 2);
+  assert.equal(lugarDe(r, "e"), 3, "depois de um empate o próximo lugar vem logo em seguida");
+  assert.equal(lugarDe(r, "d"), null);
+  assert.deepEqual(classificacao(resultadoCom({ a: 0, b: 0 })), [], "ninguém votou: ninguém tem lugar");
+  // Ordem guardada inválida (gente de fora, repetida ou faltando) é ignorada.
+  assert.deepEqual(
+    classificacao({ ...r, lugares: [["x"], ["b", "b"]] }).map((l) => l.ids),
+    [["b"], ["a", "c"], ["e"]],
+  );
+});
+
+test("desempate: decide a ordem dos empatados e mantém os outros lugares", () => {
+  const antes = resultadoCom({ a: 4, b: 4, c: 2, d: 0 });
+  assert.deepEqual(antes.vencedores, ["a", "b"]);
+  const rodada = (o: Record<string, number>) => ({ votos: new Map(Object.entries(o)), votantes: 6 });
+
+  const depois = mesclarDesempate(antes, ["a", "b"], rodada({ a: 2, b: 4 }));
+  assert.deepEqual(depois.vencedores, ["b"]);
+  assert.deepEqual(
+    classificacao(depois).map((l) => [l.lugar, l.ids]),
+    [
+      [1, ["b"]],
+      [2, ["a"]],
+      [3, ["c"]],
+    ],
+    "o 3º lugar continua lá",
+  );
+  assert.deepEqual(semVotos(depois), ["d"]);
+  assert.deepEqual(depois.votos, antes.votos, "os votos da votação principal continuam");
+  assert.deepEqual(depois.desempate, { votos: { a: 2, b: 4 }, total: 6 });
+  assert.ok(resultadoValido(depois));
+
+  const deNovo = mesclarDesempate(antes, ["a", "b"], rodada({ a: 3, b: 3 }));
+  assert.deepEqual(deNovo.vencedores, ["a", "b"], "empatou de novo: os dois continuam em 1º");
+  assert.deepEqual(
+    classificacao(deNovo).map((l) => l.ids),
+    [["a", "b"], ["c"]],
+  );
+  const semVoto = mesclarDesempate(antes, ["a", "b"], rodada({}));
+  assert.deepEqual(semVoto.vencedores, ["a", "b"], "ninguém votou no desempate: fica como estava");
+  assert.equal(resultadoValido({ ...depois, desempate: "lixo" }), false);
+  assert.equal(resultadoValido({ ...depois, lugares: [1, 2] }), false);
+});
+
+test("revelação: do último lugar até o 2º, depois o envelope do 1º e o pódio", () => {
+  const r = resultadoCom({ a: 6, b: 5, c: 4, d: 3, e: 2, f: 1, g: 0 });
+  const rot = roteiroRevelacao(r);
+  assert.deepEqual(
+    rot.passos.map((p) => p.lugar),
+    [5, 4, 3, 2],
+    "um por um, do 5º ao 2º (o 6º e quem não teve voto aparecem só no pódio)",
+  );
+  assert.equal(rot.passos[0].inicio, REVELACAO.luzes);
+  assert.equal(rot.passos[0].fim - rot.passos[0].inicio, REVELACAO.lugarCurto);
+  assert.equal(rot.passos[3].fim - rot.passos[3].inicio, REVELACAO.lugar);
+  assert.equal(rot.envelope, rot.passos[3].fim);
+  assert.equal(rot.vencedor, rot.envelope + REVELACAO.envelope + REVELACAO.abre);
+  assert.equal(rot.podio, rot.vencedor + REVELACAO.vencedor);
+
+  assert.equal(etapaRevelacao(rot, 0).etapa, "luzes");
+  const quinto = etapaRevelacao(rot, REVELACAO.luzes + 10);
+  assert.deepEqual([quinto.etapa, quinto.passo?.lugar, quinto.aceso], ["lugar", 5, false], "caminhando no escuro");
+  assert.equal(etapaRevelacao(rot, momentoDoPasso(rot.passos[0])).aceso, true, "o holofote acendeu");
+  assert.equal(etapaRevelacao(rot, rot.passos[3].inicio).passo?.lugar, 2);
+  assert.equal(etapaRevelacao(rot, rot.envelope).etapa, "envelope");
+  assert.equal(etapaRevelacao(rot, rot.abre).etapa, "abre");
+  assert.equal(etapaRevelacao(rot, rot.vencedor).etapa, "vencedor");
+  assert.equal(etapaRevelacao(rot, Number.POSITIVE_INFINITY).etapa, "podio", "quem abriu depois vê o pódio");
+  assert.equal(etapaRevelacao(null, 99_999).etapa, "luzes", "sem resultado, espera no escuro");
+
+  const empate = roteiroRevelacao(resultadoCom({ a: 3, b: 1, c: 1 }));
+  assert.deepEqual(
+    empate.passos.map((p) => [p.lugar, p.ids]),
+    [[2, ["b", "c"]]],
+    "quem empatou aparece junto",
+  );
+  const sozinho = roteiroRevelacao(resultadoCom({ a: 2 }));
+  assert.deepEqual([sozinho.passos.length, sozinho.envelope, sozinho.podio], [0, REVELACAO.luzes, null]);
+  const comSemVoto = roteiroRevelacao(resultadoCom({ a: 2, b: 0 }));
+  assert.equal(comSemVoto.passos.length, 0, "quem não teve voto não é apresentado no tapete");
+  assert.notEqual(comSemVoto.podio, null, "mas aparece no pódio final");
+  assert.deepEqual(roteiroRevelacao(resultadoCom({ a: 0, b: 0 })).lugares, []);
 });

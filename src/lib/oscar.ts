@@ -289,6 +289,63 @@ export interface Resultado {
   /** nomes na hora da apuração (se alguém sair da sala, o mural continua certo) */
   nomes: Record<string, string>;
   quando: number;
+  /** ordem final por lugar quando houve desempate (cada item é um lugar; empate divide o lugar) */
+  lugares?: string[][];
+  /** votos da rodada de desempate (só entre os empatados) */
+  desempate?: { votos: Record<string, number>; total: number };
+}
+
+/** Um lugar da classificação: 1º, 2º... (empate divide o mesmo lugar). */
+export interface Lugar {
+  lugar: number;
+  ids: string[];
+  votos: number;
+}
+
+/** Agrupa por votos (mais votos primeiro); quem empatou fica no mesmo grupo. */
+export function gruposPorVotos(ids: string[], votos: (id: string) => number): string[][] {
+  const grupos = new Map<number, string[]>();
+  for (const id of ids) {
+    const v = votos(id);
+    const g = grupos.get(v);
+    if (g) g.push(id);
+    else grupos.set(v, [id]);
+  }
+  return [...grupos.entries()].sort((a, b) => b[0] - a[0]).map(([, g]) => g);
+}
+
+const votosDe = (r: Resultado, id: string) => {
+  const v = r.votos[id];
+  return typeof v === "number" && Number.isFinite(v) ? v : 0;
+};
+
+/** Indicados que não receberam nenhum voto (aparecem sem lugar). */
+export const semVotos = (r: Resultado): string[] => r.indicados.filter((id) => votosDe(r, id) <= 0);
+
+/**
+ * Classificação do resultado: 1º lugar, 2º lugar... Só ganha lugar quem recebeu voto. Quem tem os mesmos
+ * votos divide o lugar e o próximo vem logo depois (1º, 2º, 2º, 3º). Depois de um desempate vale a ordem
+ * que ele definiu.
+ */
+export function classificacao(r: Resultado): Lugar[] {
+  const comVoto = r.indicados.filter((id) => votosDe(r, id) > 0);
+  const conjunto = new Set(comVoto);
+  let grupos: string[][] | null = null;
+  if (Array.isArray(r.lugares)) {
+    const g = r.lugares
+      .map((ids) => (Array.isArray(ids) ? ids.filter((id) => typeof id === "string" && conjunto.has(id)) : []))
+      .filter((ids) => ids.length > 0);
+    const planos = g.flat();
+    if (planos.length === conjunto.size && new Set(planos).size === conjunto.size) grupos = g;
+  }
+  grupos ??= gruposPorVotos(comVoto, (id) => votosDe(r, id));
+  return grupos.map((ids, i) => ({ lugar: i + 1, ids, votos: votosDe(r, ids[0]) }));
+}
+
+/** Em que lugar a pessoa ficou (null se não concorreu). */
+export function lugarDe(r: Resultado, id: string): number | null {
+  for (const l of classificacao(r)) if (l.ids.includes(id)) return l.lugar;
+  return null;
 }
 
 export function resultadoValido(r: unknown): r is Resultado {
@@ -300,7 +357,14 @@ export function resultadoValido(r: unknown): r is Resultado {
     Array.isArray(x.indicados) &&
     !!x.votos &&
     typeof x.votos === "object" &&
-    typeof x.total === "number"
+    typeof x.total === "number" &&
+    (x.lugares === undefined || (Array.isArray(x.lugares) && x.lugares.every((g) => Array.isArray(g)))) &&
+    (x.desempate === undefined ||
+      (!!x.desempate &&
+        typeof x.desempate === "object" &&
+        !!x.desempate.votos &&
+        typeof x.desempate.votos === "object" &&
+        typeof x.desempate.total === "number"))
   );
 }
 

@@ -3,7 +3,16 @@
 // envelope, holofote e confete, o discurso e o mural. Quem controla é o celular do líder (aba Ao vivo).
 import { Expand, LoaderCircle, Mic, Minimize, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { maxEscolhas, type Categoria, type Estado, type Resultado } from "../lib/oscar";
+import {
+  maxEscolhas,
+  percentuais,
+  semVotos,
+  type Categoria,
+  type Estado,
+  type Lugar,
+  type Resultado,
+} from "../lib/oscar";
+import { nomeLugar, REVELACAO, type PassoRevelacao } from "../lib/revelacao";
 import type { Participante } from "../lib/visao";
 import {
   AnelTempo,
@@ -12,10 +21,10 @@ import {
   fimDesfile,
   formatarTempo,
   nomeDe,
-  Porcentagens,
   Retrato,
   useDecorrido,
   useInicioLocal,
+  useLinhaRevelacao,
   useRestante,
 } from "../ui/cerimonia";
 import { estilo } from "../ui/comum";
@@ -629,66 +638,233 @@ function CenaApuracao({ e, cat }: { e: Estado; cat: Categoria }) {
 
 // --------------------------------------------------------------------------- revelação
 
-const T_ENVELOPE = 700;
-const T_ABRE = 3900;
-const T_VENCEDOR = 5200;
-const T_NUMEROS = 11000;
-type Etapa = "luzes" | "envelope" | "abre" | "vencedor" | "numeros";
+type ModoRevelacao = "fora" | "andando" | "aceso" | "lado" | "vencedor" | "degrau" | "chao";
 
+/** Posição de uma pessoa no palco: centro x e topo y em --u, escala do retrato de 16u × 20u. */
+interface PosRevelacao {
+  x: number;
+  y: number;
+  s: number;
+}
+
+/** Degraus do pódio: o 1º no meio, o 2º à esquerda e o 3º à direita (centro, largura e topo em --u). */
+const DEGRAUS = [
+  { x: 50, w: 18, topo: 35.5, s: 0.9 },
+  { x: 32, w: 16, topo: 40, s: 0.7 },
+  { x: 68, w: 16, topo: 43.5, s: 0.64 },
+];
+
+/** Um grupo (quem empatou divide o lugar) lado a lado em torno de x. */
+function emLinha(k: number, j: number, x: number, y: number, sMax: number, folga: number): PosRevelacao {
+  const s = sMax / (1 + 0.45 * (k - 1));
+  return { x: x + (j - (k - 1) / 2) * (16 * s + folga), y, s };
+}
+
+/**
+ * Quem já foi apresentado espera dos lados, por fora das cordas do tapete (de x 1,5 a 23 de cada lado),
+ * o melhor colocado mais perto do centro.
+ */
+function posicoesLado(ids: string[]): Map<string, PosRevelacao & { largura: number }> {
+  const porLado = Math.max(1, Math.ceil(ids.length / 2));
+  const larg = Math.min(10.5, 21.5 / porLado);
+  const s0 = Math.min(0.5, (larg - 1) / 16);
+  return new Map(
+    ids.map((id, i) => {
+      const lado = i % 2 === 0 ? -1 : 1;
+      const j = Math.floor(i / 2);
+      const x = 50 + lado * (27 + larg * (j + 0.5));
+      return [id, { x, y: 25.5 - j * 1.2, s: s0 * (1 - j * 0.06), largura: larg }];
+    }),
+  );
+}
+
+/** Pódio: 1º, 2º e 3º nos degraus; do 4º em diante (e quem não teve voto) no chão, dos dois lados, na ordem. */
+function posicoesPodio(
+  lugares: Lugar[],
+  sem: string[],
+): Map<string, { pos: PosRevelacao; modo: "degrau" | "chao"; largura: number }> {
+  const out = new Map<string, { pos: PosRevelacao; modo: "degrau" | "chao"; largura: number }>();
+  const noPodio = lugares.slice(0, DEGRAUS.length);
+  noPodio.forEach((l, d) => {
+    const g = DEGRAUS[d];
+    l.ids.forEach((id, j) => {
+      const p = emLinha(l.ids.length, j, g.x, 0, g.s, 1.4);
+      out.set(id, { modo: "degrau", pos: { ...p, y: g.topo - 20 * p.s - 0.7 }, largura: 16 * p.s + 1.4 });
+    });
+  });
+  const chao = [...lugares.slice(DEGRAUS.length).flatMap((l) => l.ids), ...sem];
+  const ultimoEsq = DEGRAUS[noPodio.length >= 2 ? 1 : 0];
+  const ultimoDir = DEGRAUS[noPodio.length >= 3 ? 2 : 0];
+  const esq = ultimoEsq.x - ultimoEsq.w / 2 - 1;
+  const dir = ultimoDir.x + ultimoDir.w / 2 + 1;
+  const nEsq = Math.ceil(chao.length / 2);
+  const nDir = chao.length - nEsq;
+  const largEsq = Math.min(9.5, (esq - 1.5) / Math.max(1, nEsq));
+  const largDir = Math.min(9.5, (98.5 - dir) / Math.max(1, nDir));
+  chao.forEach((id, i) => {
+    const esquerda = i % 2 === 0;
+    const j = Math.floor(i / 2);
+    const larg = esquerda ? largEsq : largDir;
+    const s = Math.min(0.45, (larg - 1) / 16);
+    const x = esquerda ? esq - larg * (j + 0.5) : dir + larg * (j + 0.5);
+    out.set(id, { modo: "chao", pos: { x, y: 48.7 - 20 * s, s }, largura: larg });
+  });
+  return out;
+}
+
+const juntarNomes = (n: string[]) => (n.length <= 1 ? n.join("") : `${n.slice(0, -1).join(", ")} e ${n[n.length - 1]}`);
+
+/**
+ * Revelação: do último lugar até o 2º, cada um caminha pelo tapete no escuro e o holofote acende
+ * ("3º lugar… fulana!"); depois o envelope do 1º lugar; no fim todos sobem no pódio, na ordem.
+ */
 function CenaRevelacao({ e, cat, som }: { e: Estado; cat: Categoria; som: boolean }) {
   const res = useResultados();
   const mapa = useMapaParticipantes();
   const r = e.cat ? res.get(e.cat) : undefined;
-  const { inicio, atrasado } = useInicioLocal(`rev:${e.cat}:${e.t}`, e.t);
-  const dt = useDecorrido(inicio, T_NUMEROS + 30_000);
-  // Se o resultado ainda não chegou, o envelope espera por ele.
-  const chegou = useRef<number | null>(null);
-  if (r && chegou.current === null) chegou.current = Math.max(0, Date.now() - inicio);
-  const espera = chegou.current === null ? 0 : Math.max(0, chegou.current + 400 - T_ABRE);
-  const t = atrasado ? Number.POSITIVE_INFINITY : dt - espera;
+  const { rot, t, etapa, passo, aceso, atrasado } = useLinhaRevelacao(e, r);
 
-  let etapa: Etapa;
-  if (!r) etapa = dt < T_ENVELOPE && !atrasado ? "luzes" : "envelope";
-  else if (t < T_ENVELOPE) etapa = "luzes";
-  else if (t < T_ABRE) etapa = "envelope";
-  else if (t < T_VENCEDOR) etapa = "abre";
-  else if (t < T_NUMEROS || r.indicados.length < 2 || r.total === 0) etapa = "vencedor";
-  else etapa = "numeros";
+  const plano = useMemo(() => {
+    if (!r || !rot) return null;
+    const sem = semVotos(r);
+    const lugarDe = new Map<string, number>();
+    for (const l of rot.lugares) for (const id of l.ids) lugarDe.set(id, l.lugar);
+    const passoDe = new Map<string, PassoRevelacao>();
+    const centro = new Map<string, PosRevelacao>();
+    for (const p of rot.passos)
+      p.ids.forEach((id, j) => {
+        passoDe.set(id, p);
+        centro.set(id, emLinha(p.ids.length, j, 50, 21, 1, p.ids.length === 2 ? 5 : 3));
+      });
+    const vencedores = rot.lugares[0]?.ids ?? [];
+    vencedores.forEach((id, j) =>
+      centro.set(id, emLinha(vencedores.length, j, 50, 12.5, 1.25, vencedores.length === 2 ? 8 : 3)),
+    );
+    const lado = posicoesLado([...rot.passos].reverse().flatMap((p) => p.ids));
+    const podio = posicoesPodio(rot.lugares, sem);
+    return { lugarDe, passoDe, centro, lado, podio, vencedores, todos: [...rot.lugares.flatMap((l) => l.ids), ...sem] };
+  }, [r, rot]);
 
-  const anterior = useRef<Etapa | null>(null);
+  function modoDe(id: string): ModoRevelacao {
+    if (!plano) return "fora";
+    if (etapa === "podio") return plano.podio.get(id)?.modo ?? "chao";
+    const p = plano.passoDe.get(id);
+    if (p) {
+      if (t < p.inicio) return "fora";
+      if (t < p.inicio + REVELACAO.andar) return "andando";
+      if (t < p.fim) return "aceso";
+      return "lado";
+    }
+    if (etapa === "vencedor" && plano.lugarDe.get(id) === 1) return "vencedor";
+    return "fora";
+  }
+
+  // Sons e efeitos de cada momento.
+  const momento = etapa === "lugar" && passo ? `lugar:${passo.lugar}:${aceso ? "aceso" : "andando"}` : etapa;
+  const ultimo = useRef("");
   useEffect(() => {
-    const antes = anterior.current;
-    anterior.current = etapa;
-    if (atrasado || antes === etapa) return;
-    if (etapa === "envelope" && som) Som.rufar((T_VENCEDOR - T_ENVELOPE) / 1000);
-    if (etapa === "vencedor" && antes !== "numeros") {
+    if (momento === ultimo.current) return;
+    ultimo.current = momento;
+    if (atrasado || !rot) return;
+    if (momento.startsWith("lugar:")) {
+      if (!som) return;
+      if (momento.endsWith("andando")) Som.vuuush();
+      else {
+        Som.brilho();
+        Som.cliques(9, 1.4);
+        Som.aplausos(passo && passo.lugar <= 3 ? 3.5 : 2.5, 0.6);
+      }
+    } else if (momento === "envelope") {
+      if (som) Som.rufar((rot.vencedor - rot.envelope) / 1000);
+    } else if (momento === "vencedor") {
       if (som) {
         Som.prato();
         Som.fanfarra();
         Som.aplausos(7);
       }
-      if (r && r.vencedores.length) {
+      if (rot.lugares.length) {
         confete({ cores: CORES_CONFETE, quantidade: 320, origemY: 0.32 });
         setTimeout(() => confete({ cores: CORES_CONFETE, quantidade: 220, origemY: 0.5 }), 1100);
       }
+    } else if (momento === "podio" && som) {
+      Som.brilho();
+      Som.aplausos(4, 0.45);
     }
-  }, [etapa, atrasado, som, r]);
+  }, [momento, atrasado, som, rot, passo]);
 
-  const vencedores = r?.vencedores ?? [];
+  const vencedores = plano?.vencedores ?? [];
   const empate = vencedores.length > 1;
-  const mostrandoVencedor = etapa === "vencedor" || etapa === "numeros";
+  const varios = !!r && r.indicados.length > 1;
+  const focado = (etapa === "lugar" && aceso) || etapa === "envelope" || etapa === "abre" || etapa === "vencedor";
+
+  let sobre = "E o Oscar de";
+  let titulo = cat.titulo;
+  if (etapa === "lugar" && passo) {
+    sobre = `Oscar de ${cat.titulo}`;
+    titulo = passo.ids.length > 1 ? `Empate em ${nomeLugar(passo.lugar)}` : nomeLugar(passo.lugar);
+  } else if (etapa === "envelope" || etapa === "abre") {
+    sobre = varios ? "E o 1º lugar do Oscar de" : "E o Oscar de";
+  } else if (etapa === "vencedor") {
+    sobre = !vencedores.length
+      ? "Oscar de"
+      : empate
+        ? "Empate em 1º lugar no Oscar de"
+        : varios
+          ? "1º lugar no Oscar de"
+          : "Oscar de";
+  } else if (etapa === "podio") {
+    sobre = "Classificação do Oscar de";
+  }
 
   return (
-    <div className={`cena cena-revelacao etapa-${etapa} ${empate ? "empate" : ""}`}>
+    <div
+      className={`cena cena-revelacao etapa-${etapa} ${focado ? "focado" : ""} ${etapa === "podio" ? "acabou" : ""}`}
+    >
       <div className="revelacao-escuro" aria-hidden="true" />
+      <div className="desfile-palco revelacao-palco">
+        <Tapete animar={!atrasado} />
+        <div className="desfile-feixes" aria-hidden="true">
+          <span className="feixe esquerda" />
+          <span className="feixe direita" />
+        </div>
+        <span className="desfile-foco" aria-hidden="true" />
+        {(etapa === "lugar" || etapa === "vencedor") && (
+          <Flashes key={momento} muitos={etapa === "vencedor" || aceso} />
+        )}
+        {etapa === "podio" && r && rot && <Podio lugares={rot.lugares} r={r} mapa={mapa} />}
+        {plano?.todos.map((id) => {
+          const modo = modoDe(id);
+          const noPodio = plano.podio.get(id);
+          const noLado = plano.lado.get(id);
+          const pos =
+            modo === "degrau" || modo === "chao"
+              ? noPodio!.pos
+              : modo === "lado"
+                ? noLado!
+                : (plano.centro.get(id) ?? noPodio?.pos ?? { x: 50, y: 21, s: 1 });
+          const largura = modo === "lado" ? noLado?.largura : modo === "chao" ? noPodio?.largura : undefined;
+          return (
+            <PessoaRevelacao
+              key={id}
+              p={mapa.get(id)}
+              nome={nomeDe(id, mapa, r)}
+              modo={modo}
+              pos={pos}
+              lugar={plano.lugarDe.get(id) ?? null}
+              largura={largura}
+            />
+          );
+        })}
+      </div>
+
       <header className="revelacao-cabeca">
-        <p className="cena-sobre">
-          {mostrandoVencedor ? (empate ? "Empate no Oscar de" : "Oscar de") : "E o Oscar de"}
-        </p>
-        <h1 className="cena-titulo">{cat.titulo}</h1>
+        <div key={`${sobre}|${titulo}`} className="revelacao-cabeca-texto">
+          <p className="cena-sobre">{sobre}</p>
+          <h1 className="cena-titulo">{titulo}</h1>
+        </div>
       </header>
 
-      {!mostrandoVencedor && (
+      {(etapa === "envelope" || etapa === "abre") && (
         <div className="envelope" aria-hidden="true">
           <div className="envelope-fundo" />
           <div className="envelope-cartao">
@@ -703,44 +879,95 @@ function CenaRevelacao({ e, cat, som }: { e: Estado; cat: Categoria; som: boolea
           </div>
         </div>
       )}
-
-      {mostrandoVencedor && r && (
-        <>
-          <div className="revelacao-tapete" aria-hidden="true">
-            <div className="desfile-palco">
-              <Tapete animar={false} apagado />
-            </div>
-          </div>
-          <div className="revelacao-flash" aria-hidden="true" />
-          <div className="revelacao-foco" aria-hidden="true" />
-          {vencedores.length === 0 ? (
-            <p className="revelacao-ninguem">Ninguém votou nesta categoria.</p>
-          ) : (
-            <div className="revelacao-vencedores">
-              {vencedores.map((id) => (
-                <Vencedor key={id} id={id} r={r} mapa={mapa} />
-              ))}
-            </div>
-          )}
-          {etapa === "numeros" && (
-            <div className="revelacao-numeros">
-              <Porcentagens r={r} mapa={mapa} grande />
-            </div>
-          )}
-        </>
+      {etapa === "vencedor" && <div className="revelacao-flash" aria-hidden="true" />}
+      {etapa === "vencedor" && r && vencedores.length === 0 && (
+        <p className="revelacao-ninguem">Ninguém votou nesta categoria.</p>
       )}
     </div>
   );
 }
 
-function Vencedor({ id, r, mapa }: { id: string; r: Resultado; mapa: Map<string, Participante> }) {
+const Z_REVELACAO: Record<ModoRevelacao, number> = {
+  fora: 1,
+  lado: 4,
+  chao: 4,
+  degrau: 5,
+  andando: 6,
+  aceso: 6,
+  vencedor: 6,
+};
+
+/** Uma pessoa na revelação: anda pelo tapete, recebe a medalha do lugar e depois sobe no pódio. */
+function PessoaRevelacao({
+  p,
+  nome,
+  modo,
+  pos,
+  lugar,
+  largura,
+}: {
+  p?: Participante;
+  nome: string;
+  modo: ModoRevelacao;
+  pos: PosRevelacao;
+  lugar: number | null;
+  /** espaço para o nome (em --u) quando está ao lado de outras pessoas */
+  largura?: number;
+}) {
+  const largNome = largura ? (largura - 1.2) / pos.s : 26;
   return (
-    <figure className="vencedor">
-      <span className="vencedor-moldura">
-        <Retrato p={mapa.get(id)} nome={nomeDe(id, mapa, r)} tamanho={0} />
+    <div
+      className={`rev-pessoa ${modo} ${lugar === 1 ? "primeiro" : ""} ${lugar === null ? "sem-lugar" : ""}`}
+      aria-hidden={modo === "fora" ? true : undefined}
+      style={estilo({
+        translate: `calc(var(--u) * ${(pos.x - 8).toFixed(2)}) calc(var(--u) * ${pos.y.toFixed(2)})`,
+        scale: `${pos.s.toFixed(3)}`,
+        zIndex: Z_REVELACAO[modo],
+        "--andar": `${REVELACAO.andar}ms`,
+        "--w-nome": `calc(var(--u) * ${largNome.toFixed(2)})`,
+      })}
+    >
+      <span className="rev-retrato">
+        <Retrato p={p} nome={nome} tamanho={0} />
+        {lugar !== null && (
+          <span className="rev-medalha" aria-label={nomeLugar(lugar)}>
+            {lugar}º
+          </span>
+        )}
       </span>
-      <figcaption>{nomeDe(id, mapa, r)}</figcaption>
-    </figure>
+      <span className="rev-nome">{nome}</span>
+    </div>
+  );
+}
+
+/** Degraus do pódio com o lugar, os nomes e os votos. */
+function Podio({ lugares, r, mapa }: { lugares: Lugar[]; r: Resultado; mapa: Map<string, Participante> }) {
+  const pct = percentuais(r);
+  return (
+    <div className="podio">
+      {lugares.slice(0, DEGRAUS.length).map((l, d) => {
+        const g = DEGRAUS[d];
+        return (
+          <div
+            key={l.lugar}
+            className={`podio-degrau d${d + 1}`}
+            style={{
+              left: `calc(var(--u) * ${g.x - g.w / 2})`,
+              width: `calc(var(--u) * ${g.w})`,
+              top: `calc(var(--u) * ${g.topo})`,
+              animationDelay: `${(DEGRAUS.length - 1 - d) * 0.14}s`,
+            }}
+          >
+            <span className="podio-numero">{l.lugar}º</span>
+            <span className="podio-nomes">{juntarNomes(l.ids.map((id) => nomeDe(id, mapa, r)))}</span>
+            <span className="podio-votos">
+              {l.votos} {l.votos === 1 ? "voto" : "votos"}
+              {l.ids.length > 1 ? " cada" : ""} ({pct[l.ids[0]] ?? 0}%)
+            </span>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 

@@ -10,12 +10,14 @@ import { criarGenese } from "../src/lib/celula.ts";
 import { Motor } from "../src/lib/motor.ts";
 import {
   categorias,
+  classificacao,
   estadoDe,
   ID_GAB,
   ID_VIVO,
   idImagemCategoria,
   pendentes,
   resultados,
+  semVotos,
   votantesDe,
 } from "../src/lib/oscar.ts";
 import { RELAYS_PADRAO } from "../src/lib/relay.ts";
@@ -126,7 +128,7 @@ try {
   // Categoria 2: líderes escolhem os indicados, dá empate e desempata ao vivo.
   const c2 = cats[1];
   Acoes.irParaCategoria(lider, c2.id);
-  Acoes.definirIndicados(lider, [A, B]);
+  Acoes.definirIndicados(lider, [A, B, extra]);
   Acoes.abrirVotacao(lider);
   await esperar("votação da categoria 2", () =>
     [ana, bia, caio].every((m) => estado(m).fase === "votacao" && estado(m).cat === c2.id),
@@ -143,6 +145,15 @@ try {
   await esperar("voto do desempate", () => Acoes.votantesAgora(lider) === 1);
   assert.deepEqual(Acoes.encerrarVotacao(lider)?.vencedores, [A]);
   Acoes.revelar(lider);
+  await esperar("resultado do desempate no telão", () => resultados(telao.doc(telao.t.placar)).has(c2.id));
+  const rTelao = resultados(telao.doc(telao.t.placar)).get(c2.id)!;
+  assert.deepEqual(
+    classificacao(rTelao).map((l) => l.ids),
+    [[A], [B]],
+    "o desempate decide o 1º e o 2º lugar",
+  );
+  assert.deepEqual(semVotos(rTelao), [extra], "quem não teve voto fica sem lugar");
+  assert.deepEqual(rTelao.desempate?.votos, { [A]: 1, [B]: 0 });
 
   // Líder também concorre e vota pelo painel.
   await lider.criarJogador("Líder Teste", "#FFFFFF", null, true);

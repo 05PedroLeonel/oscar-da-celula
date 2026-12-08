@@ -14,6 +14,8 @@ export interface DadosCard {
   cor: string;
   celula: string;
   quando: number;
+  /** lugar na categoria (1º, 2º, 3º...): vira uma medalha na moldura */
+  lugar?: number | null;
 }
 
 function carregarImagem(src: string): Promise<HTMLImageElement> {
@@ -180,10 +182,36 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
   arco(c, fx - 22, fy - 22, fw + 44, fh + 44, 40);
   c.stroke();
 
+  // Medalha do lugar, presa na base da moldura.
+  const lugar = d.lugar && d.lugar > 0 ? d.lugar : null;
+  if (lugar) {
+    const mx = W / 2;
+    const my = fy + fh;
+    const mr = 86;
+    c.beginPath();
+    c.arc(mx, my, mr + 12, 0, Math.PI * 2);
+    c.fillStyle = "rgba(255,255,255,0.7)";
+    c.fill();
+    c.beginPath();
+    c.arc(mx, my, mr + 6, 0, Math.PI * 2);
+    c.fillStyle = MARINHO;
+    c.fill();
+    c.beginPath();
+    c.arc(mx, my, mr, 0, Math.PI * 2);
+    c.fillStyle = "#fff";
+    c.fill();
+    c.fillStyle = MARINHO;
+    c.textAlign = "center";
+    c.font = `600 74px ${SERIF}`;
+    c.fillText(`${lugar}º`, mx, my + 8);
+    c.font = `italic 500 28px ${SERIF}`;
+    c.fillText("lugar", mx, my + 46);
+  }
+
   // Nome e data.
   c.fillStyle = "#fff";
   c.font = `600 92px ${SERIF}`;
-  let yn = fy + fh + 140;
+  let yn = fy + fh + (lugar ? 196 : 140);
   for (const l of linhas(c, d.nome, W - 140, 2)) {
     c.fillText(l, W / 2, yn);
     yn += 100;

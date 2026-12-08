@@ -1180,6 +1180,60 @@ input[type="search"]::-webkit-search-cancel-button {
 .vencedor-celular strong {
   font: 600 28px/1.1 var(--serif);
 }
+/* revelação no celular: o lugar da vez e os que já saíram */
+.lugar-celular-numero {
+  margin: 0;
+  font: 600 italic 40px/1.05 var(--serif);
+  color: var(--branco);
+  animation: pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.lugar-celular-numero.pequeno {
+  font-size: 22px;
+  color: var(--gelo);
+  animation: none;
+}
+.meu-lugar {
+  margin: 0;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  font: 600 italic 19px/1.2 var(--serif);
+  animation: pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.lugares-revelados {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+.lugares-revelados li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 2px;
+  border-top: 1px solid var(--linha);
+  animation: surgir 0.45s ease both;
+}
+.lugares-revelados .pct-lugar {
+  flex: none;
+}
+.lugares-revelados-pessoas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  min-width: 0;
+}
+.lugares-revelados-pessoas > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  color: var(--gelo);
+}
 .mural-celular .premios {
   width: 100%;
   text-align: left;
@@ -1460,6 +1514,15 @@ input[type="search"]::-webkit-search-cancel-button {
   color: var(--gelo);
   font-size: 14px;
 }
+.premio-meu-lugar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 10px;
+  font: 600 italic 16px/1.2 var(--serif);
+}
 .premio-detalhes .porcentagens {
   margin-top: 12px;
 }
@@ -1477,12 +1540,45 @@ input[type="search"]::-webkit-search-cancel-button {
 }
 .porcentagens li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
-    "nome valor"
-    "barra barra";
+    "lugar nome valor"
+    "lugar barra barra";
   gap: 5px 10px;
   color: var(--gelo);
+}
+.pct-lugar {
+  grid-area: lugar;
+  align-self: center;
+  width: 2.2em;
+  height: 2.2em;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  font: 600 14px / 1 var(--serif);
+  color: var(--gelo);
+}
+.porcentagens li.lugar-1 .pct-lugar {
+  background: var(--branco);
+  border-color: var(--branco);
+  color: var(--marinho);
+}
+.porcentagens li.lugar-2 .pct-lugar,
+.porcentagens li.lugar-3 .pct-lugar {
+  border-color: rgba(255, 255, 255, 0.8);
+  color: var(--branco);
+}
+.porcentagens li.sem-lugar {
+  opacity: 0.62;
+}
+.porcentagens li.sem-lugar .pct-lugar {
+  border-style: dashed;
+}
+.porcentagens li.pct-desempate {
+  display: block;
+  font-size: 13px;
+  color: var(--aco);
 }
 .pct-nome {
   grid-area: nome;
@@ -3161,7 +3257,7 @@ input[type="search"]::-webkit-search-cancel-button {
   opacity: 1;
 }
 
-/* revelação: o momento */
+/* revelação: do último lugar até o 1º, depois o pódio */
 .cena-revelacao {
   justify-content: flex-start;
   padding-top: calc(var(--u) * 3);
@@ -3179,35 +3275,60 @@ input[type="search"]::-webkit-search-cancel-button {
 .cena-revelacao.etapa-abre .revelacao-escuro {
   opacity: 1;
 }
+.cena-revelacao.etapa-lugar .revelacao-escuro {
+  opacity: 0.6;
+}
 .cena-revelacao.etapa-vencedor .revelacao-escuro,
-.cena-revelacao.etapa-numeros .revelacao-escuro {
+.cena-revelacao.etapa-podio .revelacao-escuro {
   opacity: 0.5;
+}
+.revelacao-palco {
+  z-index: 2;
+}
+.cena-revelacao .tapete {
+  opacity: 1;
+}
+.cena-revelacao.etapa-luzes .tapete {
+  opacity: 0.6;
+}
+.cena-revelacao.etapa-envelope .tapete,
+.cena-revelacao.etapa-abre .tapete {
+  opacity: 0.3;
+}
+.cena-revelacao.etapa-vencedor .tapete {
+  opacity: 0.6;
+}
+.cena-revelacao.etapa-podio .tapete {
+  opacity: 0.42;
 }
 .revelacao-cabeca {
   position: relative;
   z-index: 4;
+  transform-origin: 50% 0;
+  transition:
+    scale 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.35s ease;
+}
+.revelacao-cabeca-texto {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: calc(var(--u) * 0.6);
-  transition:
-    transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 0.35s ease;
+  animation: surgir 0.6s ease both;
+}
+.revelacao-cabeca .cena-titulo {
+  font-size: calc(var(--u) * 5.6);
+}
+.etapa-lugar .revelacao-cabeca .cena-titulo {
+  font-size: calc(var(--u) * 6.4);
 }
 /* Enquanto o envelope abre, só ele aparece. */
 .etapa-abre .revelacao-cabeca {
   opacity: 0;
 }
-.revelacao-cabeca .cena-titulo {
-  font-size: calc(var(--u) * 5.6);
-}
 .etapa-vencedor .revelacao-cabeca,
-.etapa-numeros .revelacao-cabeca {
-  transform: scale(0.66);
-  transform-origin: 50% 0;
-}
-.etapa-luzes .revelacao-cabeca {
-  animation: surgir 0.7s ease both;
+.etapa-podio .revelacao-cabeca {
+  scale: 0.66;
 }
 
 .envelope {
@@ -3311,116 +3432,219 @@ input[type="search"]::-webkit-search-cancel-button {
   animation: cartao-sobe 0.7s 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
-.revelacao-tapete {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  animation: aparecer 1.4s ease both;
+.cena-revelacao .envelope {
+  z-index: 5;
 }
 .revelacao-flash {
   position: absolute;
   inset: 0;
   z-index: 6;
-  background: radial-gradient(circle at 50% 52%, #ffffff 0%, rgba(255, 255, 255, 0.85) 20%, rgba(255, 255, 255, 0) 65%);
+  background: radial-gradient(circle at 50% 46%, #ffffff 0%, rgba(255, 255, 255, 0.85) 20%, rgba(255, 255, 255, 0) 65%);
   pointer-events: none;
   animation: flash 1s ease-out both;
 }
-.etapa-numeros .revelacao-flash {
-  display: none;
-}
-.revelacao-foco {
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  top: 56%;
-  width: calc(var(--u) * 70);
-  height: calc(var(--u) * 70);
-  margin: calc(var(--u) * -35) 0 0 calc(var(--u) * -35);
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(255, 255, 255, 0.22) 0%,
-    rgba(255, 255, 255, 0.08) 36%,
-    rgba(255, 255, 255, 0) 62%
-  );
-  pointer-events: none;
-  animation: foco-entra 1.2s ease-out both;
-  transition: translate 1s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.etapa-numeros .revelacao-foco {
-  translate: calc(var(--u) * -21) 0;
-}
-.revelacao-vencedores {
-  position: relative;
-  z-index: 3;
-  display: flex;
-  justify-content: center;
-  gap: calc(var(--u) * 6);
-  margin-top: calc(var(--u) * -4);
-  transition: transform 1s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.etapa-numeros .revelacao-vencedores {
-  transform: translateX(calc(var(--u) * -21)) scale(0.82);
-}
-.empate.etapa-numeros .revelacao-vencedores {
-  transform: translateX(calc(var(--u) * -22)) scale(0.7);
-}
-.vencedor {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(var(--u) * 1.6);
-}
-.vencedor-moldura {
-  --tam-v: calc(var(--u) * 23);
-  display: inline-grid;
-  padding: calc(var(--u) * 1.1);
-  border: 1.5px solid rgba(255, 255, 255, 0.6);
-  border-radius: calc(var(--tam-v) / 2 + var(--u) * 1.1) calc(var(--tam-v) / 2 + var(--u) * 1.1) calc(var(--u) * 3.2)
-    calc(var(--u) * 3.2);
-  animation: vencedor-entra 1.1s cubic-bezier(0.2, 0.9, 0.25, 1) both;
-  box-shadow: 0 0 calc(var(--u) * 8) rgba(255, 255, 255, 0.18);
-}
-.empate .vencedor-moldura {
-  --tam-v: calc(var(--u) * 17);
-}
-.vencedor-moldura .retrato {
-  --tam: var(--tam-v);
-}
-.vencedor figcaption {
-  font: 600 calc(var(--u) * 5.6) / 1.04 var(--serif);
-  max-width: calc(var(--u) * 50);
-  animation: nome-entra 1.4s 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.empate .vencedor figcaption {
-  font-size: calc(var(--u) * 4.2);
-}
 .revelacao-ninguem {
   position: relative;
-  z-index: 3;
+  z-index: 4;
   margin: calc(var(--u) * 8) 0 0;
   font: 500 italic calc(var(--u) * 4) / 1.1 var(--serif);
 }
-.revelacao-numeros {
+
+/* cada pessoa: anda no escuro, acende, recebe a medalha, vai para o lado e no fim sobe no pódio */
+.rev-pessoa {
   position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 1.2);
+  transform-origin: 50% 0;
+  transition:
+    translate 0.9s cubic-bezier(0.25, 0.8, 0.25, 1),
+    scale 0.9s cubic-bezier(0.25, 0.8, 0.25, 1),
+    opacity 0.6s ease,
+    filter 0.6s ease;
+}
+.rev-pessoa .retrato {
+  --tam: calc(var(--u) * 16);
+}
+.rev-pessoa.fora {
+  opacity: 0;
+  pointer-events: none;
+}
+.rev-pessoa.andando {
+  filter: brightness(0.12) saturate(0.4);
+  animation: desfile-andar var(--andar, 1.2s) cubic-bezier(0.35, 0.1, 0.3, 1) both;
+}
+.rev-pessoa.aceso {
+  animation: desfile-acender 0.9s ease-out both;
+}
+.rev-pessoa.lado {
+  filter: brightness(0.85) saturate(0.9);
+}
+.etapa-envelope .rev-pessoa.lado,
+.etapa-abre .rev-pessoa.lado {
+  filter: brightness(0.42) saturate(0.6);
+}
+.etapa-vencedor .rev-pessoa.lado {
+  filter: brightness(0.62) saturate(0.75);
+}
+.rev-pessoa.vencedor {
+  animation: vencedor-entra 1.1s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.rev-pessoa.degrau,
+.rev-pessoa.chao {
+  transition-delay: 0.12s;
+}
+.rev-pessoa.chao.sem-lugar {
+  filter: brightness(0.7) saturate(0.7);
+}
+.rev-retrato {
+  position: relative;
+  display: grid;
+}
+/* moldura de arco do 1º lugar */
+.rev-retrato::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--u) * -1.1);
+  border: calc(var(--u) * 0.16) solid rgba(255, 255, 255, 0.62);
+  border-radius: calc(var(--u) * 9.1) calc(var(--u) * 9.1) calc(var(--u) * 2.7) calc(var(--u) * 2.7);
+  box-shadow: 0 0 calc(var(--u) * 8) rgba(255, 255, 255, 0.2);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+}
+.rev-pessoa.primeiro:is(.vencedor, .degrau) .rev-retrato::before {
+  opacity: 1;
+}
+.rev-medalha {
+  position: absolute;
+  right: calc(var(--u) * -1.1);
+  bottom: calc(var(--u) * -1.1);
+  width: calc(var(--u) * 5.4);
+  height: calc(var(--u) * 5.4);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--branco);
+  color: var(--marinho);
+  font: 600 calc(var(--u) * 2.5) / 1 var(--serif);
+  box-shadow:
+    0 0 0 calc(var(--u) * 0.32) var(--marinho),
+    0 0 0 calc(var(--u) * 0.5) rgba(255, 255, 255, 0.75),
+    0 calc(var(--u) * 0.6) calc(var(--u) * 1.6) rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: scale(0.3);
+  transition:
+    opacity 0.25s ease,
+    transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.rev-pessoa.aceso .rev-medalha {
+  transition-delay: 0.35s;
+}
+.rev-pessoa.vencedor .rev-medalha {
+  transition-delay: 0.9s;
+}
+.rev-pessoa:is(.aceso, .lado, .vencedor, .chao) .rev-medalha {
+  opacity: 1;
+  transform: none;
+}
+.rev-pessoa:is(.lado, .chao) .rev-medalha {
+  right: calc(var(--u) * -1.8);
+  bottom: calc(var(--u) * -1.8);
+  width: calc(var(--u) * 7.6);
+  height: calc(var(--u) * 7.6);
+  font-size: calc(var(--u) * 3.6);
+}
+.rev-nome {
+  width: var(--w-nome, calc(var(--u) * 26));
+  font: 600 calc(var(--u) * 3) / 1.05 var(--serif);
+  text-align: center;
+  text-shadow: 0 0 calc(var(--u) * 2) rgba(4, 14, 36, 0.9);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.rev-pessoa.aceso .rev-nome {
+  opacity: 1;
+  animation: nome-entra 1.1s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.rev-pessoa.vencedor .rev-nome {
+  opacity: 1;
+  font-size: calc(var(--u) * 3.4);
+  animation: nome-entra 1.4s 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.rev-pessoa:is(.lado, .chao) .rev-nome {
+  opacity: 1;
+  font-size: calc(var(--u) * 3.3);
+}
+
+/* pódio */
+.podio {
+  position: absolute;
+  inset: 0;
   z-index: 3;
-  right: calc(var(--u) * 5);
-  top: 54%;
-  width: calc(var(--u) * 42);
-  padding: calc(var(--u) * 2) calc(var(--u) * 2.4);
-  border-radius: calc(var(--u) * 1.6);
-  background: rgba(4, 14, 36, 0.78);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
-  transform: translateY(-50%);
-  animation: numeros-entra 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  pointer-events: none;
+}
+/* Em telas mais altas que 16:9 (projetor 4:3), os degraus descem até o pé da tela. */
+.etapa-podio .revelacao-palco {
+  overflow: visible;
+}
+.podio-degrau {
+  position: absolute;
+  bottom: min(0px, calc((var(--u) * 56.25 - 100vh) / 2));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 0.45);
+  padding: calc(var(--u) * 1.1) calc(var(--u) * 0.8) 0;
+  border-radius: calc(var(--u) * 0.7) calc(var(--u) * 0.7) 0 0;
+  background: linear-gradient(180deg, #ffffff 0%, #eef2fa 40%, #c9d5ea 100%);
+  color: var(--marinho);
+  text-align: center;
+  box-shadow:
+    inset 0 calc(var(--u) * 0.3) 0 #ffffff,
+    0 0 calc(var(--u) * 5) rgba(156, 192, 255, 0.22);
+  animation: degrau-sobe 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.podio-numero {
+  font: 600 calc(var(--u) * 4.4) / 1 var(--serif);
+}
+.podio-degrau.d1 .podio-numero {
+  font-size: calc(var(--u) * 5.6);
+}
+.podio-degrau.d3 .podio-numero {
+  font-size: calc(var(--u) * 4);
+}
+.podio-nomes {
+  max-width: 100%;
+  font: 600 calc(var(--u) * 1.9) / 1.12 var(--serif);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.podio-votos {
+  font-size: calc(var(--u) * 1.35);
+  color: #3d5583;
+  font-variant-numeric: tabular-nums;
 }
 .porcentagens.grande {
   gap: calc(var(--u) * 1.8);
 }
 .porcentagens.grande li {
   gap: calc(var(--u) * 0.6) calc(var(--u) * 1.4);
+}
+.porcentagens.grande .pct-lugar {
+  font-size: calc(var(--u) * 1.9);
 }
 .porcentagens.grande .pct-nome {
   font: 600 calc(var(--u) * 2.3) / 1.15 var(--serif);
@@ -3918,16 +4142,6 @@ input[type="search"]::-webkit-search-cancel-button {
     opacity: 0;
   }
 }
-@keyframes foco-entra {
-  from {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
 @keyframes vencedor-entra {
   from {
     opacity: 0;
@@ -3948,16 +4162,6 @@ input[type="search"]::-webkit-search-cancel-button {
   to {
     opacity: 1;
     letter-spacing: 0;
-  }
-}
-@keyframes numeros-entra {
-  from {
-    opacity: 0;
-    transform: translate(calc(var(--u) * 6), -50%);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(-50%);
   }
 }
 
@@ -4072,6 +4276,14 @@ input[type="search"]::-webkit-search-cancel-button {
   }
   100% {
     opacity: 1;
+    transform: none;
+  }
+}
+@keyframes degrau-sobe {
+  from {
+    transform: translateY(100%);
+  }
+  to {
     transform: none;
   }
 }

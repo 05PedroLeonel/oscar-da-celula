@@ -14,8 +14,9 @@ Site: https://05pedroleonel.github.io/oscar-da-celula/
 3. Em cada categoria, o celular abre a **indicação** (até 3 nomes) e depois a **votação** (1 nome), com contagem
    regressiva. Cada toque já salva e dá para trocar até o tempo acabar. Ninguém vota em si mesmo (os líderes podem
    liberar) e o voto é secreto.
-4. O resultado só aparece no celular depois que o telão revela. Quem ganha recebe confete e pode baixar o **card
-   para o story** (1080 × 1920).
+4. O resultado aparece no celular junto com o telão, lugar por lugar ("3º lugar", "2º lugar"…), e no fim a
+   classificação completa. Quem aparece recebe o aviso "É você!"; quem ganha recebe confete. Quem fica no pódio
+   (1º, 2º ou 3º) pode baixar o **card para o story** (1080 × 1920) com a medalha do lugar.
 
 **Telão (projetor)**
 
@@ -23,9 +24,12 @@ Site: https://05pedroleonel.github.io/oscar-da-celula/
 - Um clique liga o som e a tela cheia. Depois, tudo é controlado pelo celular do líder; o telão só assiste.
 - Mostra: tapete vermelho com as fotos e o QR, categoria (com a **imagem** dela, se tiver), contagem com "X de Y já
   votaram", o **desfile dos indicados** (o tapete vermelho desenrola, cada indicado entra como silhueta, os holofotes
-  procuram, acham a pessoa com flashes de câmera e palmas, e ela vai para o lado), votação encerrada, **revelação**
-  (luzes, rufar de tambores, envelope abrindo, holofote, foto na moldura em cima do tapete, nome, confete, fanfarra e
-  aplausos, depois as porcentagens), cronômetro do **discurso** e o **mural** dos vencedores.
+  procuram, acham a pessoa com flashes de câmera e palmas, e ela vai para o lado), votação encerrada, **revelação
+  por lugares** (do último até o 2º, cada um caminha no escuro pelo tapete, o holofote acende, aparece "3º lugar" com
+  o nome e a medalha, e a pessoa vai para o lado; depois o rufar de tambores, o envelope do 1º lugar, flash, moldura,
+  confete, fanfarra e aplausos; no fim todos sobem no **pódio** na ordem, com os votos de cada um), cronômetro do
+  **discurso** e o **mural** dos vencedores. Até o 5º lugar é apresentado um por um; os de baixo e quem não teve voto
+  aparecem no pódio final (quem não teve voto fica sem lugar).
 - Nos celulares, os indicados aparecem junto com o telão (um por um), e quem foi indicado recebe o aviso.
 - Os sons são gerados na hora, sem arquivos. A tela fica sempre acesa enquanto o telão estiver aberto.
 
@@ -34,7 +38,7 @@ Site: https://05pedroleonel.github.io/oscar-da-celula/
 - **Ao vivo**: um botão grande faz o próximo passo da categoria (mostrar, abrir indicação, abrir votação, revelar,
   discurso, próxima). A rodada fecha sozinha quando o tempo acaba ou quando todo mundo votou; também dá para encerrar,
   dar mais 15 s ou cancelar. Depois de fechada, o resultado fica só com os líderes (dá para espiar) até revelar.
-  Empate: votação rápida só entre os empatados, ou revelar o empate.
+  Empate em 1º: votação rápida só entre os empatados (os outros lugares continuam como estão), ou revelar o empate.
 - Três jeitos de sair os indicados, por categoria: **o pessoal indica** (os mais indicados vão para a votação), **os
   líderes escolhem** ou **todo mundo concorre**.
 - **Categorias**: começa com 15 e tem **100 prontas** para escolher; criar, editar, mudar a ordem e apagar. Cada uma

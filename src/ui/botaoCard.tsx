@@ -1,7 +1,7 @@
-// Botão que gera o card do vencedor (1080 × 1920) e abre o compartilhar do celular ou baixa a imagem.
+// Botão que gera o card de quem ficou no pódio (1080 × 1920, com a medalha do lugar) e abre o compartilhar do celular ou baixa a imagem.
 import { Download, LoaderCircle } from "lucide-react";
 import { useState } from "react";
-import type { Resultado } from "../lib/oscar";
+import { lugarDe, type Resultado } from "../lib/oscar";
 import { gerarCard, nomeArquivo, salvarCard } from "./card";
 import { nomeDe } from "./cerimonia";
 import { useAvisar } from "./comum";
@@ -39,6 +39,7 @@ export function BotaoCard({
           cor: p?.cor ?? "#9CC0FF",
           celula,
           quando: r.quando,
+          lugar: lugarDe(r, id),
         })
           .then((b) => salvarCard(b, nomeArquivo("oscar", cat?.titulo ?? "premio", nome)))
           .then((x) => {

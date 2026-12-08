@@ -1,8 +1,9 @@
-// Prêmios já entregues: categoria, vencedor(es) com foto e as porcentagens.
-// No celular do participante, quem ganhou tem o botão do card para o story.
+// Prêmios já entregues: categoria, vencedor(es) com foto e a classificação com as porcentagens.
+// No celular do participante, quem ficou no pódio tem o botão do card para o story.
 import { Award } from "lucide-react";
 import type { ReactNode } from "react";
-import type { Resultado } from "../lib/oscar";
+import { lugarDe, type Resultado } from "../lib/oscar";
+import { nomeLugar } from "../lib/revelacao";
 import { BotaoCard } from "./botaoCard";
 import { nomeDe, Porcentagens, Retrato } from "./cerimonia";
 import { Vazio } from "./comum";
@@ -38,6 +39,7 @@ export function ListaPremios({
       {lista.map((r) => {
         const cat = cats.find((c) => c.id === r.cat);
         const meu = !!eu && r.vencedores.includes(eu);
+        const meuLugar = eu && !meu ? lugarDe(r, eu) : null;
         return (
           <li key={r.cat} className={`premio ${meu ? "meu" : ""}`}>
             <div className="premio-topo">
@@ -59,10 +61,16 @@ export function ListaPremios({
                 ))}
               </div>
             )}
+            {eu && meuLugar !== null && (
+              <div className="premio-meu-lugar">
+                <span>Você ficou em {nomeLugar(meuLugar)}</span>
+                {meuLugar <= 3 && <BotaoCard r={r} id={eu} rotulo="Card do meu lugar" />}
+              </div>
+            )}
             {r.indicados.length > 1 && r.total > 0 && (
               <details className="premio-detalhes">
                 <summary>
-                  Ver os votos ({r.total} {r.total === 1 ? "pessoa votou" : "pessoas votaram"})
+                  Ver a classificação ({r.total} {r.total === 1 ? "pessoa votou" : "pessoas votaram"})
                 </summary>
                 <Porcentagens r={r} mapa={mapa} />
               </details>

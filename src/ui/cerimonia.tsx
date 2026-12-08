@@ -1,7 +1,16 @@
 // Peças da cerimônia usadas no celular e no telão: retrato em moldura de arco, contagem regressiva,
 // quando começar a revelação neste aparelho e as barras de porcentagem.
-import { useEffect, useRef, useState } from "react";
-import { percentuais, type Resultado } from "../lib/oscar";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { classificacao, percentuais, semVotos, type Estado, type Resultado } from "../lib/oscar";
+import {
+  etapaRevelacao,
+  nomeLugar,
+  REVELACAO,
+  roteiroRevelacao,
+  type EtapaRevelacao,
+  type PassoRevelacao,
+  type Roteiro,
+} from "../lib/revelacao";
 import type { Participante } from "../lib/visao";
 import { corTexto, estilo, iniciais } from "./comum";
 
@@ -159,17 +168,83 @@ export function useDecorrido(inicio: number, ate: number): number {
   return agora - inicio;
 }
 
-/** Barras de porcentagem dos indicados (o vencedor em destaque). */
+const chegadasLocal = new Map<string, number>();
+
+/**
+ * Se o resultado chegou neste aparelho depois que a revelação começou, a sequência espera por ele
+ * (ms de atraso). Todas as telas do aparelho usam o mesmo valor.
+ */
+export function useEsperaResultado(chave: string | null, inicio: number, temResultado: boolean): number {
+  if (!chave) return 0;
+  let chegou = chegadasLocal.get(chave);
+  if (chegou === undefined && temResultado) {
+    chegou = Math.max(0, Date.now() - inicio);
+    chegadasLocal.set(chave, chegou);
+  }
+  return chegou === undefined ? 0 : Math.max(0, chegou + 300 - REVELACAO.luzes);
+}
+
+export interface LinhaRevelacao {
+  rot: Roteiro | null;
+  /** ms desde o começo da revelação neste aparelho (infinito para quem abriu a página depois) */
+  t: number;
+  etapa: EtapaRevelacao;
+  passo: PassoRevelacao | null;
+  /** a pessoa do lugar atual já está iluminada no telão */
+  aceso: boolean;
+  atrasado: boolean;
+}
+
+/** Em que ponto da revelação este aparelho está (telão e celular andam juntos). */
+export function useLinhaRevelacao(e: Estado, r: Resultado | undefined): LinhaRevelacao {
+  const chave = e.fase === "revelacao" && e.cat ? `rev:${e.cat}:${e.t}` : null;
+  const { inicio, atrasado } = useInicioLocal(chave, e.t);
+  const rot = useMemo(() => (r ? roteiroRevelacao(r) : null), [r]);
+  const espera = useEsperaResultado(chave, inicio, !!r);
+  const ate = rot ? (rot.podio ?? rot.vencedor) + espera + 500 : 120_000;
+  const dt = useDecorrido(chave ? inicio : 0, ate);
+  const t = atrasado ? Number.POSITIVE_INFINITY : dt - espera;
+  return { rot, t, atrasado, ...etapaRevelacao(rot, t) };
+}
+
+/**
+ * O 1º lugar já apareceu neste aparelho? Sem ficar contando o tempo: agenda uma única atualização
+ * (é usado no topo da tela do celular).
+ */
+export function useVencedorRevelado(e: Estado, r: Resultado | undefined): boolean {
+  const chave = e.fase === "revelacao" && e.cat ? `rev:${e.cat}:${e.t}` : null;
+  const { inicio, atrasado } = useInicioLocal(chave, e.t);
+  const espera = useEsperaResultado(chave, inicio, !!r);
+  const alvo = r && chave ? inicio + espera + roteiroRevelacao(r).vencedor : Number.POSITIVE_INFINITY;
+  const [, atualizar] = useState(0);
+  useEffect(() => {
+    if (!Number.isFinite(alvo)) return;
+    const falta = alvo - Date.now();
+    if (falta <= 0) return;
+    const id = setTimeout(() => atualizar((x) => x + 1), falta + 30);
+    return () => clearTimeout(id);
+  }, [alvo]);
+  if (!chave) return true;
+  return atrasado || Date.now() >= alvo;
+}
+
+/** Classificação: lugar, nome, barra e votos de cada indicado (o 1º lugar em destaque). */
 export function Porcentagens({ r, mapa, grande }: { r: Resultado; mapa: Map<string, Participante>; grande?: boolean }) {
   const pct = percentuais(r);
-  const ordem = [...r.indicados].sort((a, b) => (r.votos[b] ?? 0) - (r.votos[a] ?? 0));
+  const lugares = classificacao(r);
   return (
-    <ul className={`porcentagens ${grande ? "grande" : ""}`}>
-      {ordem.map((id) => {
-        const venceu = r.vencedores.includes(id);
+    <ol className={`porcentagens ${grande ? "grande" : ""}`}>
+      {[
+        ...lugares.flatMap((l) => l.ids.map((id) => ({ id, lugar: l.lugar as number | null }))),
+        ...semVotos(r).map((id) => ({ id, lugar: null })),
+      ].map(({ id, lugar }) => {
+        const venceu = lugar === 1;
         const v = r.votos[id] ?? 0;
         return (
-          <li key={id} className={venceu ? "venceu" : ""}>
+          <li key={id} className={`${venceu ? "venceu" : ""} ${lugar ? `lugar-${lugar}` : "sem-lugar"}`}>
+            <span className="pct-lugar" aria-label={lugar ? nomeLugar(lugar) : "sem votos"}>
+              {lugar ? `${lugar}º` : "–"}
+            </span>
             <span className="pct-nome">{nomeDe(id, mapa, r)}</span>
             <span className="pct-barra" aria-hidden="true">
               <span style={estilo({ "--p": `${pct[id] ?? 0}%` })} />
@@ -183,6 +258,15 @@ export function Porcentagens({ r, mapa, grande }: { r: Resultado; mapa: Map<stri
           </li>
         );
       })}
-    </ul>
+      {r.desempate && (
+        <li className="pct-desempate">
+          Desempate:{" "}
+          {Object.entries(r.desempate.votos)
+            .sort((a, b) => b[1] - a[1])
+            .map(([id, v]) => `${nomeDe(id, mapa, r)} ${v}`)
+            .join(" × ")}
+        </li>
+      )}
+    </ol>
   );
 }

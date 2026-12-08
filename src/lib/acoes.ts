@@ -6,9 +6,11 @@ import {
   ajustes as lerAjustes,
   apurar,
   categorias,
+  classificacao,
   contar,
   estadoDe,
   ESTADO_INICIAL,
+  gruposPorVotos,
   ID_GAB,
   ID_VIVO,
   idImagemCategoria,
@@ -18,6 +20,7 @@ import {
   pendentes,
   pessoasExtras,
   proximaCategoria,
+  resultadoValido,
   resultados,
   rodadaAberta,
   type Ajustes,
@@ -306,7 +309,7 @@ export function encerrarVotacao(m: Motor): Resultado | null {
       .sort((a, b) => (c.votos.get(b) ?? 0) - (c.votos.get(a) ?? 0));
     guardados = [...new Set([...vencedores, ...comVoto])].slice(0, Math.max(LIMITES.indicados, vencedores.length));
   }
-  const r: Resultado = {
+  let r: Resultado = {
     cat: e.cat,
     vencedores,
     indicados: guardados,
@@ -315,7 +318,12 @@ export function encerrarVotacao(m: Motor): Resultado | null {
     nomes: Object.fromEntries(guardados.filter((id) => nomes[id]).map((id) => [id, nomes[id]])),
     quando: Date.now(),
   };
-  m.escrever(topicoGab(m), { [`p:${e.cat}`]: r });
+  // Desempate: a rodada só entre os empatados decide a ordem deles; os outros lugares continuam.
+  const anterior = e.desempate
+    ? comPrefixo<Resultado>(m.doc(topicoGab(m)), "a:").find((i) => i.id === e.cat)?.valor
+    : null;
+  if (anterior && resultadoValido(anterior)) r = mesclarDesempate(anterior, e.indicados, c);
+  m.escrever(topicoGab(m), { [`p:${e.cat}`]: r, [`a:${e.cat}`]: null });
   definirEstado(m, { ...parado("apuracao", e.cat, e.indicados), desempate: e.desempate });
   return r;
 }
@@ -326,12 +334,41 @@ export function resultadoPendente(m: Motor, catId: string | null): Resultado | n
   return pendentes(m.doc(topicoGab(m))).get(catId) ?? null;
 }
 
-/** Empate: nova votação só entre os empatados. */
+/**
+ * Junta o resultado de antes do desempate com a rodada de desempate: os empatados ficam na ordem que o
+ * desempate decidiu (se empatar de novo, continuam juntos) e os outros lugares não mudam.
+ */
+export function mesclarDesempate(
+  anterior: Resultado,
+  empatados: string[],
+  rodada: { votos: Map<string, number>; votantes: number },
+): Resultado {
+  const conjunto = new Set(empatados);
+  const ordemDesempate = gruposPorVotos(empatados, (id) => rodada.votos.get(id) ?? 0);
+  const lugares: string[][] = [];
+  for (const l of classificacao(anterior)) {
+    if (l.ids.some((id) => conjunto.has(id))) lugares.push(...ordemDesempate);
+    else lugares.push(l.ids);
+  }
+  const alguemVotou = empatados.some((id) => (rodada.votos.get(id) ?? 0) > 0);
+  return {
+    ...anterior,
+    vencedores: alguemVotou ? ordemDesempate[0] : anterior.vencedores,
+    lugares,
+    desempate: {
+      votos: Object.fromEntries(empatados.map((id) => [id, rodada.votos.get(id) ?? 0])),
+      total: rodada.votantes,
+    },
+    quando: Date.now(),
+  };
+}
+
+/** Empate: nova votação só entre os empatados (o resultado de antes fica guardado para os outros lugares). */
 export function desempatar(m: Motor): void {
   const e = estadoAtual(m);
   const r = resultadoPendente(m, e.cat);
   if (!e.cat || !r || r.vencedores.length < 2) return;
-  m.escrever(topicoGab(m), { [`p:${e.cat}`]: null });
+  m.escrever(topicoGab(m), { [`p:${e.cat}`]: null, [`a:${e.cat}`]: r });
   novaRodada(m, "votacao", e.cat, r.vencedores, lerAjustes(m.doc(m.t.cont)).segVotacao, true);
 }
 
@@ -397,7 +434,7 @@ export function proxima(m: Motor): void {
 /** Apaga o resultado de uma categoria (para votar de novo). */
 export function refazerCategoria(m: Motor, catId: string): void {
   m.escrever(m.t.placar, { [`r:${catId}`]: null });
-  m.escrever(topicoGab(m), { [`p:${catId}`]: null });
+  m.escrever(topicoGab(m), { [`p:${catId}`]: null, [`a:${catId}`]: null });
 }
 
 /** Começar de novo: apaga todos os resultados e volta para o tapete vermelho. */
@@ -407,6 +444,7 @@ export function zerarResultados(m: Motor): void {
   if (Object.keys(placar).length) m.escrever(m.t.placar, placar);
   const gab: Record<string, null> = {};
   for (const i of comPrefixo(m.doc(topicoGab(m)), "p:")) gab[`p:${i.id}`] = null;
+  for (const i of comPrefixo(m.doc(topicoGab(m)), "a:")) gab[`a:${i.id}`] = null;
   if (Object.keys(gab).length) m.escrever(topicoGab(m), gab);
   tapete(m);
 }

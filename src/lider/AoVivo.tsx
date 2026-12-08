@@ -33,7 +33,9 @@ import {
   type Categoria,
   type Estado,
   type Modo,
+  type Resultado,
 } from "../lib/oscar";
+import { nomeLugar, roteiroRevelacao } from "../lib/revelacao";
 import { BotaoCard } from "../ui/botaoCard";
 import { AnelTempo, fimDesfile, formatarTempo, nomeDe, Porcentagens, Retrato, useRestante } from "../ui/cerimonia";
 import { Confirmar, useAvisar } from "../ui/comum";
@@ -448,8 +450,9 @@ function PassoApuracao({ e }: { e: Estado }) {
       {r.vencedores.length === 0 && <p className="aviso-caixa">Ninguém votou. Dá para abrir a votação de novo.</p>}
       {empate && (
         <div className="aviso-caixa">
-          <strong>Deu empate entre {r.vencedores.length} pessoas.</strong> Faça uma votação rápida só entre elas ou
-          revele o empate (as duas ganham).
+          <strong>Deu empate em 1º lugar entre {r.vencedores.length} pessoas.</strong> Faça uma votação rápida só entre
+          elas{r.indicados.length > r.vencedores.length ? " (os outros lugares continuam como estão)" : ""} ou revele o
+          empate ({r.vencedores.length === 2 ? "as duas ganham" : "todas ganham"}).
           <button className="botao contorno pequeno" onClick={() => Acoes.desempatar(m)}>
             <Sparkles size={16} /> Desempatar agora
           </button>
@@ -502,6 +505,7 @@ function PassoVencedor({
   return (
     <section className="cartao passo">
       <h2 className="passo-categoria">{cat.titulo}</h2>
+      {e.fase === "revelacao" && r && r.vencedores.length > 0 && <DicaRevelacao r={r} />}
       {r && r.vencedores.length > 0 && (
         <div className="vencedores-lider">
           {r.vencedores.map((id) => (
@@ -514,6 +518,12 @@ function PassoVencedor({
             </div>
           ))}
         </div>
+      )}
+      {r && r.indicados.length > 1 && r.total > 0 && (
+        <details className="premio-detalhes">
+          <summary>Ver a classificação</summary>
+          <Porcentagens r={r} mapa={mapa} />
+        </details>
       )}
       {e.fase === "discurso" ? (
         <>
@@ -539,6 +549,20 @@ function PassoVencedor({
         </>
       )}
     </section>
+  );
+}
+
+/** Quanto tempo o telão leva para mostrar os lugares, o 1º e o pódio. */
+function DicaRevelacao({ r }: { r: Resultado }) {
+  const rot = roteiroRevelacao(r);
+  const seg = Math.ceil((rot.podio ?? rot.vencedor) / 1000);
+  return (
+    <p className="dica">
+      {rot.passos.length
+        ? `O telão mostra do ${nomeLugar(rot.passos[0].lugar)} até o 2º, depois o 1º lugar`
+        : "O telão abre o envelope e mostra o 1º lugar"}
+      {rot.podio !== null ? " e o pódio com todos na ordem" : ""} (uns {seg} s). Espere terminar para chamar o discurso.
+    </p>
   );
 }
 
