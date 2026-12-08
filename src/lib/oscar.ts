@@ -309,9 +309,12 @@ export const resultados = (placar: Doc | undefined) => resultadosCom(placar, "r:
 /** Resultados apurados e ainda não revelados (só líderes). */
 export const pendentes = (gab: Doc | undefined) => resultadosCom(gab, "p:");
 
-/** Porcentagem de cada indicado (dos votos dados). */
+/** Porcentagem de cada indicado (cada pessoa vota uma vez na votação final). */
 export function percentuais(r: Resultado): Record<string, number> {
-  const soma = r.indicados.reduce((n, id) => n + (r.votos[id] ?? 0), 0);
+  const soma = Math.max(
+    r.total,
+    r.indicados.reduce((n, id) => n + (r.votos[id] ?? 0), 0),
+  );
   const out: Record<string, number> = {};
   for (const id of r.indicados) out[id] = soma ? Math.round(((r.votos[id] ?? 0) / soma) * 100) : 0;
   return out;

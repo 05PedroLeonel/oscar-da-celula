@@ -284,13 +284,21 @@ export function encerrarVotacao(m: Motor): Resultado | null {
   const c = contagem(m, e.rodada, new Set(e.indicados), 1);
   const { vencedores } = apurar(c, e.indicados);
   const nomes = nomesParticipantes(m);
+  // "Todo mundo concorre": guarda só os mais votados (o telão mostra no máximo 8 barras).
+  let guardados = e.indicados;
+  if (guardados.length > LIMITES.indicados) {
+    const comVoto = e.indicados
+      .filter((id) => (c.votos.get(id) ?? 0) > 0)
+      .sort((a, b) => (c.votos.get(b) ?? 0) - (c.votos.get(a) ?? 0));
+    guardados = [...new Set([...vencedores, ...comVoto])].slice(0, Math.max(LIMITES.indicados, vencedores.length));
+  }
   const r: Resultado = {
     cat: e.cat,
     vencedores,
-    indicados: e.indicados,
-    votos: Object.fromEntries(e.indicados.map((id) => [id, c.votos.get(id) ?? 0])),
+    indicados: guardados,
+    votos: Object.fromEntries(guardados.map((id) => [id, c.votos.get(id) ?? 0])),
     total: c.votantes,
-    nomes: Object.fromEntries(e.indicados.filter((id) => nomes[id]).map((id) => [id, nomes[id]])),
+    nomes: Object.fromEntries(guardados.filter((id) => nomes[id]).map((id) => [id, nomes[id]])),
     quando: Date.now(),
   };
   m.escrever(topicoGab(m), { [`p:${e.cat}`]: r });

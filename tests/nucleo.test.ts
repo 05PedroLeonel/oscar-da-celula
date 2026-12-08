@@ -196,6 +196,7 @@ test("resultados: porcentagens, revelados x pendentes e próxima categoria", () 
   };
   assert.deepEqual(percentuais(r), { p1: 63, p2: 38, p3: 0 });
   assert.deepEqual(percentuais({ ...r, votos: {} }), { p1: 0, p2: 0, p3: 0 });
+  assert.deepEqual(percentuais({ ...r, indicados: ["p1"], total: 10 }), { p1: 50 }, "conta sobre todos que votaram");
   assert.equal(resultados(doc({ "r:a": r, "p:b": r, "r:zz": { lixo: true } })).size, 1);
   assert.equal(pendentes(doc({ "r:a": r, "p:b": r })).get("b")?.total, 8);
   const cats = ["a", "b", "c", "d"].map(
