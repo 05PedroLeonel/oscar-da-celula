@@ -1,0 +1,277 @@
+// Testes do núcleo (sem rede): rode com `npm test` (Node 22.18+ executa TypeScript direto).
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  abrirAlgumCofre,
+  abrirAlgumCofreGeral,
+  abrirCofreCelula,
+  abrirToken,
+  chaveDaCelula,
+  cofresCelulaDe,
+  cofresDe,
+  cofresGeraisDe,
+  criarGenese,
+  normalizarSenha,
+  tokenDoEndereco,
+} from "../src/lib/celula.ts";
+import * as C from "../src/lib/crypto.ts";
+import { agora, atrasado, mesclar, type Doc } from "../src/lib/doc.ts";
+import { abrirEnvelope, verificarEnvelope } from "../src/lib/envelope.ts";
+import { configuracaoDe, senhaDeLider } from "../src/lib/lideres.ts";
+import {
+  AJUSTES_PADRAO,
+  ajustes,
+  apurar,
+  categorias,
+  contar,
+  contInicial,
+  estadoDe,
+  ESTADO_INICIAL,
+  maisVotados,
+  maxEscolhas,
+  pendentes,
+  percentuais,
+  pessoasExtras,
+  proximaCategoria,
+  resultados,
+  rodadaAberta,
+  votantesDe,
+  type Categoria,
+  type Resultado,
+} from "../src/lib/oscar.ts";
+import { abrirSala, chaveDaSala, identidadeNormalizada, selarSala } from "../src/lib/sala.ts";
+import { PADRAO, SUGESTOES } from "../src/lib/sugestoes.ts";
+import { classificar, topicos } from "../src/lib/topicos.ts";
+import { fotoValida, membroDe } from "../src/lib/visao.ts";
+
+/** Monta um documento com todas as entradas no mesmo momento. */
+const doc = (valores: Record<string, unknown>, t = 1000, por = "x"): Doc => {
+  const d: Doc = {};
+  for (const [k, v] of Object.entries(valores)) d[k] = [t, por, v];
+  return d;
+};
+
+test("documentos convergem em qualquer ordem", () => {
+  const a: Doc = { x: [1, "a", 1], y: [5, "a", "velho"] };
+  const b: Doc = { y: [7, "b", "novo"], z: [2, "b", true] };
+  const ab = mesclar(a, b).doc;
+  const ba = mesclar(b, a).doc;
+  assert.deepEqual(ab, ba);
+  assert.equal(ab.y[2], "novo");
+  assert.equal(atrasado(b, ab), true);
+  assert.equal(mesclar(ab, b).mudou, false);
+  assert.ok(agora() < agora());
+});
+
+test("tópicos da sala", () => {
+  const t = topicos("ns/abc");
+  assert.deepEqual(classificar("ns/abc", t.vivo("cerimonia")), { tipo: "vivo", id: "cerimonia" });
+  assert.deepEqual(classificar("ns/abc", t.gab("oscar")), { tipo: "gab", id: "oscar" });
+  assert.deepEqual(classificar("ns/abc", t.img("x-abc123")), { tipo: "img", id: "x-abc123" });
+  assert.deepEqual(classificar("ns/abc", t.priv("p1")), { tipo: "priv", pid: "p1" });
+  assert.equal(classificar("ns/abc", "ns/abc/vivo/a/b"), null);
+  assert.equal(classificar("ns/abc", "ns/abc/perfil/../x"), null);
+});
+
+test("100 categorias prontas, sem repetir, dentro dos limites; as 15 padrão existem", () => {
+  assert.equal(SUGESTOES.length, 100);
+  const titulos = SUGESTOES.map((s) => s.titulo.toLowerCase());
+  assert.equal(new Set(titulos).size, 100, "títulos repetidos");
+  for (const s of SUGESTOES) {
+    assert.ok(s.titulo.length > 2 && s.titulo.length <= 60, s.titulo);
+    assert.ok(s.descricao.length > 10 && s.descricao.length <= 160, s.titulo);
+    assert.ok(!/^o mais |^a mais /i.test(s.titulo), `sem "o mais": ${s.titulo}`);
+  }
+  assert.equal(PADRAO.length, 15);
+  for (const t of PADRAO)
+    assert.ok(
+      SUGESTOES.some((s) => s.titulo === t),
+      t,
+    );
+  const cats = categorias(doc(contInicial()));
+  assert.equal(cats.length, 15);
+  assert.deepEqual(
+    cats.map((c) => c.titulo),
+    PADRAO,
+    "na ordem padrão",
+  );
+  assert.ok(cats.every((c) => c.modo === "pessoal"));
+  assert.deepEqual(ajustes(doc(contInicial())), AJUSTES_PADRAO);
+});
+
+test("categorias e pessoas inválidas não aparecem; ajustes fora do limite são corrigidos", () => {
+  const cont = doc({
+    "cat:a": { id: "a", titulo: "Chef do Lanche", descricao: "", ordem: 20, modo: "pessoal" },
+    "cat:b": { id: "b", titulo: "Look do Ano", descricao: "x", ordem: 10, modo: "todos" },
+    "cat:c": { id: "c", titulo: "", descricao: "", ordem: 5, modo: "pessoal" },
+    "cat:d": { id: "d", titulo: "Ok", descricao: "", ordem: 1, modo: "outro" },
+    "pessoa:x-1": { id: "x-1", nome: "Vó Maria", cor: "#fff", criadoEm: 1 },
+    "pessoa:p-2": { id: "p-2", nome: "Sem prefixo", cor: "#fff", criadoEm: 1 },
+    ajustes: { segVotacao: 2, segIndicacao: 9999, indicados: 9, votoProprio: "sim" },
+  });
+  assert.deepEqual(
+    categorias(cont).map((c) => c.id),
+    ["b", "a"],
+  );
+  assert.deepEqual(
+    pessoasExtras(cont).map((p) => p.id),
+    ["x-1"],
+  );
+  const a = ajustes(cont);
+  assert.equal(a.segVotacao, 10);
+  assert.equal(a.segIndicacao, 600);
+  assert.equal(a.indicados, 5);
+  assert.equal(a.votoProprio, false);
+});
+
+test("estado ao vivo: valores estranhos voltam ao tapete; número de votantes só da rodada aberta", () => {
+  assert.deepEqual(estadoDe(undefined), ESTADO_INICIAL);
+  assert.deepEqual(estadoDe(doc({ estado: { fase: "hackear" } })), ESTADO_INICIAL);
+  const e = estadoDe(
+    doc({ estado: { fase: "votacao", cat: "a", indicados: ["p1", 3, "p2"], rodada: "v1", fim: 50, seg: 30, t: 9 } }),
+  );
+  assert.deepEqual(e.indicados, ["p1", "p2"]);
+  assert.equal(rodadaAberta(e), true);
+  assert.equal(maxEscolhas(e), 1);
+  assert.equal(maxEscolhas({ ...e, fase: "indicacao" }), 3);
+  assert.equal(rodadaAberta({ ...e, fase: "apuracao" }), false);
+  const vivo = doc({ votantes: { r: "v1", n: 7 } });
+  assert.equal(votantesDe(vivo, "v1"), 7);
+  assert.equal(votantesDe(vivo, "v2"), 0, "número de outra rodada não vale");
+});
+
+const voto = (rodada: string, ids: unknown) => doc({ [`v:${rodada}`]: { ids } });
+
+test("contagem: cada um vale uma vez, sem nomes repetidos, fora da lista ou acima do limite; sem voto em si mesmo", () => {
+  const validos = new Set(["ana", "bia", "caio", "duda"]);
+  const privs: Array<[string, Doc | undefined]> = [
+    ["ana", voto("i1", ["bia", "bia", "caio", "duda", "eva"])], // repetido e acima do limite
+    ["bia", voto("i1", ["bia", "ana"])], // voto em si mesma não conta
+    ["caio", voto("i1", ["zzz"])], // ninguém válido: não conta como votante
+    ["duda", voto("i2", ["ana"])], // outra rodada
+    ["eva", undefined],
+  ];
+  const c = contar("i1", privs, validos, { max: 3, votoProprio: false });
+  assert.equal(c.votantes, 2);
+  assert.deepEqual(Object.fromEntries(c.votos), { bia: 1, caio: 1, duda: 1, ana: 1 });
+  const proprio = contar("i1", privs, validos, { max: 3, votoProprio: true });
+  assert.equal(proprio.votos.get("bia"), 2, "liberado, o voto em si mesma conta");
+  const um = contar("i1", privs, validos, { max: 1, votoProprio: false });
+  assert.deepEqual(Object.fromEntries(um.votos), { bia: 1, ana: 1 });
+});
+
+test("indicados: os mais indicados, com empate no corte entrando junto (até o limite)", () => {
+  const c = (o: Record<string, number>) => ({ votos: new Map(Object.entries(o)), votantes: 9 });
+  assert.deepEqual(maisVotados(c({ a: 5, b: 3, c: 3, d: 1 }), 3), ["a", "b", "c"]);
+  assert.deepEqual(
+    maisVotados(c({ a: 5, b: 3, c: 2, d: 2, e: 2 }), 3),
+    ["a", "b", "c", "d", "e"],
+    "empate no 3º lugar entra",
+  );
+  assert.equal(maisVotados(c({ a: 1, b: 1, c: 1, d: 1, e: 1, f: 1, g: 1, h: 1 }), 3).length, 6, "limite padrão de 6");
+  assert.deepEqual(maisVotados(c({ a: 2, b: 0 }), 3), ["a"], "quem não teve voto não é indicado");
+  assert.deepEqual(maisVotados(c({}), 3), []);
+});
+
+test("apuração: vencedor, empate e ninguém votou", () => {
+  const c = (o: Record<string, number>) => ({ votos: new Map(Object.entries(o)), votantes: 9 });
+  assert.deepEqual(apurar(c({ a: 4, b: 2 }), ["a", "b", "c"]), { vencedores: ["a"], empate: false });
+  assert.deepEqual(apurar(c({ a: 3, b: 3, c: 1 }), ["a", "b", "c"]), { vencedores: ["a", "b"], empate: true });
+  assert.deepEqual(
+    apurar(c({ x: 9 }), ["a", "b"]),
+    { vencedores: [], empate: false },
+    "voto fora dos indicados não vale",
+  );
+});
+
+test("resultados: porcentagens, revelados x pendentes e próxima categoria", () => {
+  const r: Resultado = {
+    cat: "a",
+    vencedores: ["p1"],
+    indicados: ["p1", "p2", "p3"],
+    votos: { p1: 5, p2: 3, p3: 0 },
+    total: 8,
+    nomes: {},
+    quando: 1,
+  };
+  assert.deepEqual(percentuais(r), { p1: 63, p2: 38, p3: 0 });
+  assert.deepEqual(percentuais({ ...r, votos: {} }), { p1: 0, p2: 0, p3: 0 });
+  assert.equal(resultados(doc({ "r:a": r, "p:b": r, "r:zz": { lixo: true } })).size, 1);
+  assert.equal(pendentes(doc({ "r:a": r, "p:b": r })).get("b")?.total, 8);
+  const cats = ["a", "b", "c", "d"].map(
+    (id, i) => ({ id, titulo: id, descricao: "", ordem: i, modo: "pessoal" }) as Categoria,
+  );
+  assert.equal(proximaCategoria(cats, new Set(["a"]), null)?.id, "b");
+  assert.equal(proximaCategoria(cats, new Set(["a", "c"]), "b")?.id, "d");
+  assert.equal(proximaCategoria(cats, new Set(["c", "d"]), "b")?.id, "a", "volta para a que ficou para trás");
+  assert.equal(proximaCategoria(cats, new Set(["a", "b", "c", "d"]), "d"), null);
+});
+
+test("participantes: foto válida, nome padrão", () => {
+  const foto = "data:image/jpeg;base64," + "A".repeat(100);
+  assert.equal(fotoValida(foto), foto);
+  assert.equal(fotoValida("javascript:alert(1)"), null);
+  assert.equal(fotoValida("data:image/jpeg;base64," + "A".repeat(70_000)), null, "grande demais");
+  const p = membroDe("p1", doc({ p: { nome: "  ", cor: "#fff", criadoEm: 5 }, foto }));
+  assert.equal(p.nome, "Participante");
+  assert.equal(p.foto, foto);
+  assert.equal(p.extra, false);
+});
+
+test("gênese: senhas pessoais abrem o painel; a geral só cria salas; começa com as 15 categorias", async () => {
+  const g = await criarGenese("Célula Soma", ["Pedro Teste 1", "Maria-Teste-2"], { gerais: ["Geral Teste 9"] });
+  const cel = await abrirToken(g.celula.token);
+  assert.equal(tokenDoEndereco(`#c=${g.celula.token}&telao=1`), g.celula.token, "link do telão");
+  const t = topicos(cel.base);
+  const cfg = g.docs.get(t.cfg);
+  assert.equal(cofresDe(cfg).length, 2);
+  assert.equal(cofresGeraisDe(cfg).length, 1);
+  assert.ok(await abrirAlgumCofre(cel, cofresDe(cfg), "pedroteste1", g.publicas), "sem espaço e maiúscula");
+  assert.equal(await abrirAlgumCofre(cel, cofresDe(cfg), "Geral Teste 9", g.publicas), null, "geral não abre o painel");
+  assert.equal(await abrirAlgumCofreGeral(cel, cofresGeraisDe(cfg), "geralteste9"), true);
+  assert.equal(normalizarSenha(" Ção  Ã "), "caoa");
+  assert.deepEqual(Object.keys(g.envelopes).sort(), ["cfg", "cont"]);
+  const ver = await C.importarAssinaturaPub(g.publicas.sig);
+  assert.ok(await verificarEnvelope(t.cont, g.envelopes.cont, ver));
+  const cont = await abrirEnvelope(t.cont, g.envelopes.cont, await chaveDaCelula(cel));
+  assert.equal(categorias(cont ?? undefined).length, 15);
+  for (const env of Object.values(g.envelopes)) assert.ok(JSON.stringify(env).length < 90_000);
+  const conf = await configuracaoDe(cel, [g.envelopes.cfg]);
+  assert.equal((await senhaDeLider(cel, conf, "MARIA-teste-2")).status, "ok");
+  assert.equal((await senhaDeLider(cel, conf, "GERAL TESTE 9")).status, "geral");
+  assert.equal((await senhaDeLider(cel, conf, "nada-a-ver-123")).status, "senha");
+});
+
+test("cofre da célula: qualquer senha pessoal da célula abre a sala criada", async () => {
+  const mae = await criarGenese("Célula Soma", ["Pedro Teste 1", "Catarina Teste 2"], { gerais: ["Geral Teste 9"] });
+  const celMae = await abrirToken(mae.celula.token);
+  const cfgMae = await configuracaoDe(celMae, [mae.envelopes.cfg]);
+  const pedro = await senhaDeLider(celMae, cfgMae, "Pedro Teste 1");
+  assert.equal(pedro.status, "ok");
+  if (pedro.status !== "ok") return;
+  const sala = await criarGenese("Sala da célula", ["lider-da-sala-1"], {
+    maes: [{ celula: celMae, segredos: pedro.segredos }],
+  });
+  const celSala = await abrirToken(sala.celula.token);
+  const cfgSala = sala.docs.get(topicos(celSala.base).cfg);
+  const catarina = await senhaDeLider(celMae, cfgMae, "catarinateste2");
+  assert.equal(catarina.status, "ok");
+  if (catarina.status !== "ok") return;
+  const s = await abrirCofreCelula(
+    celSala,
+    cofresCelulaDe(cfgSala)[0],
+    { celula: celMae, segredos: catarina.segredos },
+    sala.publicas,
+  );
+  assert.deepEqual(s, sala.segredos);
+});
+
+test("sala fechada guarda a validade das salas temporárias", async () => {
+  const id = { celula: "Soma", setor: "Emissários", unidade: "Boulevard" };
+  assert.equal(identidadeNormalizada(id), "soma|emissarios|boulevard");
+  const { topico, chave } = await chaveDaSala(id, "senha-sala");
+  assert.ok(topico.startsWith("oscar-celula/v1/sala/"), "não se mistura com as salas dos outros sites");
+  const token = "a".repeat(43) + "." + "b".repeat(22);
+  const env = await selarSala(chave, topico, { ...id, token, criadoEm: 1, expiraEm: 5000 });
+  assert.equal((await abrirSala(chave, topico, env))?.expiraEm, 5000);
+});
