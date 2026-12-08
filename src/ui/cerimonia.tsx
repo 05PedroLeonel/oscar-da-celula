@@ -258,15 +258,6 @@ export function Porcentagens({ r, mapa, grande }: { r: Resultado; mapa: Map<stri
           </li>
         );
       })}
-      {r.desempate && (
-        <li className="pct-desempate">
-          Desempate:{" "}
-          {Object.entries(r.desempate.votos)
-            .sort((a, b) => b[1] - a[1])
-            .map(([id, v]) => `${nomeDe(id, mapa, r)} ${v}`)
-            .join(" × ")}
-        </li>
-      )}
     </ol>
   );
 }

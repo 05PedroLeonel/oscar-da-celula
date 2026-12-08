@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   maxEscolhas,
   percentuais,
+  quantosPodemVotar,
   semVotos,
   type Categoria,
   type Estado,
@@ -376,7 +377,11 @@ function CenaRodada({ e, cat, som }: { e: Estado; cat: Categoria; som: boolean }
   const indicacao = e.fase === "indicacao";
   const duracao = e.seg ?? (indicacao ? a.segIndicacao : a.segVotacao);
   const restante = useRestante(e.fim, duracao);
-  const total = pessoas.filter((p) => !p.extra).length;
+  const total = quantosPodemVotar(
+    pessoas.filter((p) => !p.extra).map((p) => p.id),
+    indicacao ? pessoas.map((p) => p.id) : e.indicados,
+    a.votoProprio,
+  );
   const ultimo = useRef(restante);
   const muitos = e.indicados.length > 8;
 
@@ -388,7 +393,7 @@ function CenaRodada({ e, cat, som }: { e: Estado; cat: Categoria; som: boolean }
 
   return (
     <div className="cena cena-rodada">
-      <CabecaCategoria cat={cat} sobre={indicacao ? "Indicação" : e.desempate ? "Desempate" : "Votação"} />
+      <CabecaCategoria cat={cat} sobre={indicacao ? "Indicação" : "Votação"} />
       <div className="rodada-meio">
         <AnelTempo restante={restante} duracao={duracao} tamanho={0} />
         <div className="rodada-info">
@@ -850,7 +855,7 @@ function CenaRevelacao({ e, cat, som }: { e: Estado; cat: Categoria; som: boolea
               nome={nomeDe(id, mapa, r)}
               modo={modo}
               pos={pos}
-              lugar={plano.lugarDe.get(id) ?? null}
+              lugar={varios ? (plano.lugarDe.get(id) ?? null) : null}
               largura={largura}
             />
           );

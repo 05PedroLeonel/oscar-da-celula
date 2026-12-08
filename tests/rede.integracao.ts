@@ -125,7 +125,7 @@ try {
     ),
   );
 
-  // Categoria 2: líderes escolhem os indicados, dá empate e desempata ao vivo.
+  // Categoria 2: líderes escolhem os indicados e dá empate: os empatados dividem o 1º lugar.
   const c2 = cats[1];
   Acoes.irParaCategoria(lider, c2.id);
   Acoes.definirIndicados(lider, [A, B, extra]);
@@ -138,22 +138,15 @@ try {
   await esperar("líder recebe 2 votos", () => Acoes.votantesAgora(lider) === 2);
   const r2 = Acoes.encerrarVotacao(lider);
   assert.deepEqual(new Set(r2?.vencedores), new Set([A, B]), "empate");
-  Acoes.desempatar(lider);
-  assert.equal(estado(lider).desempate, true);
-  await esperar("desempate aberto", () => estado(caio).fase === "votacao" && estado(caio).desempate);
-  Acoes.votar(caio, [A]);
-  await esperar("voto do desempate", () => Acoes.votantesAgora(lider) === 1);
-  assert.deepEqual(Acoes.encerrarVotacao(lider)?.vencedores, [A]);
   Acoes.revelar(lider);
-  await esperar("resultado do desempate no telão", () => resultados(telao.doc(telao.t.placar)).has(c2.id));
+  await esperar("empate revelado no telão", () => resultados(telao.doc(telao.t.placar)).has(c2.id));
   const rTelao = resultados(telao.doc(telao.t.placar)).get(c2.id)!;
   assert.deepEqual(
-    classificacao(rTelao).map((l) => l.ids),
-    [[A], [B]],
-    "o desempate decide o 1º e o 2º lugar",
+    classificacao(rTelao).map((l) => [l.lugar, new Set(l.ids)]),
+    [[1, new Set([A, B])]],
+    "os empatados ficam juntos no 1º lugar",
   );
   assert.deepEqual(semVotos(rTelao), [extra], "quem não teve voto fica sem lugar");
-  assert.deepEqual(rTelao.desempate?.votos, { [A]: 1, [B]: 0 });
 
   // Líder também concorre e vota pelo painel.
   await lider.criarJogador("Líder Teste", "#FFFFFF", null, true);

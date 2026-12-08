@@ -39,7 +39,7 @@ export function BotaoCard({
           cor: p?.cor ?? "#9CC0FF",
           celula,
           quando: r.quando,
-          lugar: lugarDe(r, id),
+          lugar: r.indicados.length > 1 ? lugarDe(r, id) : null,
         })
           .then((b) => salvarCard(b, nomeArquivo("oscar", cat?.titulo ?? "premio", nome)))
           .then((x) => {

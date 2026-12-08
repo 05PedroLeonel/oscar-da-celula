@@ -491,7 +491,7 @@ function SecaoRegras() {
         {numero("segIndicacao", "Tempo da indicação", 10, 600, "seg")}
         {numero("segVotacao", "Tempo da votação", 10, 600, "seg")}
         {numero("segDiscurso", "Tempo do discurso", 10, 300, "seg")}
-        {numero("indicados", "Indicados por categoria", 2, 5, "pessoas")}
+        {numero("indicados", "Indicados por categoria", 1, 5, f.indicados === 1 ? "pessoa" : "pessoas")}
       </div>
       <label className="check">
         <input
@@ -518,7 +518,7 @@ function SecaoRegras() {
             segIndicacao: Math.max(10, Math.min(600, Math.round(f.segIndicacao) || 45)),
             segVotacao: Math.max(10, Math.min(600, Math.round(f.segVotacao) || 30)),
             segDiscurso: Math.max(10, Math.min(300, Math.round(f.segDiscurso) || 30)),
-            indicados: Math.max(2, Math.min(5, Math.round(f.indicados) || 3)),
+            indicados: Math.max(1, Math.min(5, Math.round(f.indicados) || 3)),
           });
           avisar({ texto: "Regras salvas.", tipo: "ok" });
         }}

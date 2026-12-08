@@ -14,7 +14,6 @@ import {
   RotateCcw,
   Search,
   SkipForward,
-  Sparkles,
   Square,
   Timer,
   Users,
@@ -26,6 +25,7 @@ import {
   LIMITES,
   maxEscolhas,
   proximaCategoria,
+  quantosPodemVotar,
   rodadaAberta,
   ROTULOS_FASE,
   ROTULOS_MODO,
@@ -318,15 +318,15 @@ function PassoRodada({ e }: { e: Estado }) {
   const indicacao = e.fase === "indicacao";
   const duracao = e.seg ?? (indicacao ? a.segIndicacao : a.segVotacao);
   const restante = useRestante(e.fim, duracao);
-  const total = pessoas.filter((p) => !p.extra).length;
+  const total = quantosPodemVotar(
+    pessoas.filter((p) => !p.extra).map((p) => p.id),
+    indicacao ? pessoas.map((p) => p.id) : e.indicados,
+    a.votoProprio,
+  );
   return (
     <section className="cartao passo rodada">
       <p className="passo-rotulo">
-        {indicacao
-          ? `Indicação aberta: cada um escolhe até ${maxEscolhas(e)}`
-          : e.desempate
-            ? "Desempate aberto"
-            : "Votação aberta"}
+        {indicacao ? `Indicação aberta: cada um escolhe até ${maxEscolhas(e)}` : "Votação aberta"}
       </p>
       <div className="rodada-centro">
         <AnelTempo restante={restante} duracao={duracao} tamanho={128} />
@@ -449,14 +449,10 @@ function PassoApuracao({ e }: { e: Estado }) {
       </p>
       {r.vencedores.length === 0 && <p className="aviso-caixa">Ninguém votou. Dá para abrir a votação de novo.</p>}
       {empate && (
-        <div className="aviso-caixa">
-          <strong>Deu empate em 1º lugar entre {r.vencedores.length} pessoas.</strong> Faça uma votação rápida só entre
-          elas{r.indicados.length > r.vencedores.length ? " (os outros lugares continuam como estão)" : ""} ou revele o
-          empate ({r.vencedores.length === 2 ? "as duas ganham" : "todas ganham"}).
-          <button className="botao contorno pequeno" onClick={() => Acoes.desempatar(m)}>
-            <Sparkles size={16} /> Desempatar agora
-          </button>
-        </div>
+        <p className="aviso-caixa">
+          <strong>Deu empate em 1º lugar entre {r.vencedores.length} pessoas.</strong>{" "}
+          {r.vencedores.length === 2 ? "As duas ficam" : "Todas ficam"} com o 1º lugar e ganham juntas.
+        </p>
       )}
       {r.vencedores.length > 0 ? (
         <button className="botao primario enorme revelar" onClick={() => Acoes.revelar(m)}>
@@ -585,7 +581,7 @@ function EscolherIndicados({
   return (
     <div className="escolher-indicados">
       <p className="passo-rotulo">
-        Escolha de 2 a {LIMITES.indicados} indicados ({sel.length} {sel.length === 1 ? "escolhido" : "escolhidos"})
+        Escolha de 1 a {LIMITES.indicados} indicados ({sel.length} {sel.length === 1 ? "escolhido" : "escolhidos"})
       </p>
       {pessoas.length > 10 && (
         <label className="votacao-busca">

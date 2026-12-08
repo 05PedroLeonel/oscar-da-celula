@@ -97,7 +97,7 @@ export interface Ajustes {
   segIndicacao: number;
   segVotacao: number;
   segDiscurso: number;
-  /** quantos indicados saem da indicação do pessoal */
+  /** quantos indicados saem da indicação do pessoal (de 1 a 5; quem empata no corte entra junto) */
   indicados: number;
   /** membros veem a lista de categorias antes */
   mostrarCategorias: boolean;
@@ -122,7 +122,7 @@ export function ajustes(cont: Doc | undefined): Ajustes {
     segIndicacao: inteiro(a.segIndicacao, 10, 600, AJUSTES_PADRAO.segIndicacao),
     segVotacao: inteiro(a.segVotacao, 10, 600, AJUSTES_PADRAO.segVotacao),
     segDiscurso: inteiro(a.segDiscurso, 10, 300, AJUSTES_PADRAO.segDiscurso),
-    indicados: inteiro(a.indicados, 2, 5, AJUSTES_PADRAO.indicados),
+    indicados: inteiro(a.indicados, 1, 5, AJUSTES_PADRAO.indicados),
     mostrarCategorias:
       typeof a.mostrarCategorias === "boolean" ? a.mostrarCategorias : AJUSTES_PADRAO.mostrarCategorias,
   };
@@ -178,7 +178,6 @@ export interface Estado {
   seg: number | null;
   /** aparelho que abriu a rodada: ele encerra sozinho quando o tempo acaba */
   por: string | null;
-  desempate: boolean;
   /** quando o estado mudou (para as animações) */
   t: number;
 }
@@ -191,7 +190,6 @@ export const ESTADO_INICIAL: Estado = {
   fim: null,
   seg: null,
   por: null,
-  desempate: false,
   t: 0,
 };
 
@@ -208,7 +206,6 @@ export function estadoDe(vivo: Doc | undefined): Estado {
     fim: typeof e.fim === "number" && Number.isFinite(e.fim) ? e.fim : null,
     seg: typeof e.seg === "number" && Number.isFinite(e.seg) && e.seg > 0 ? Math.min(e.seg, 3600) : null,
     por: typeof e.por === "string" ? e.por : null,
-    desempate: e.desempate === true,
     t: typeof e.t === "number" ? e.t : 0,
   };
 }
@@ -220,6 +217,18 @@ export function votantesDe(vivo: Doc | undefined, rodada: string | null): number
 }
 
 export const rodadaAberta = (e: Estado) => (e.fase === "indicacao" || e.fase === "votacao") && !!e.rodada;
+
+/**
+ * Quantas pessoas têm em quem votar na rodada. Sem voto em si mesmo, quem é a única opção não vota
+ * (por exemplo, quando só tem um indicado): assim a rodada fecha sozinha quando os outros votarem.
+ */
+export function quantosPodemVotar(membros: string[], opcoes: string[], votoProprio: boolean): number {
+  const unicas = new Set(opcoes);
+  if (!unicas.size) return 0;
+  if (votoProprio || unicas.size > 1) return membros.length;
+  const [unica] = unicas;
+  return membros.filter((pid) => pid !== unica).length;
+}
 
 /** Quantos nomes cada um escolhe na rodada aberta. */
 export const maxEscolhas = (e: Estado) => (e.fase === "indicacao" ? 3 : 1);
@@ -289,10 +298,6 @@ export interface Resultado {
   /** nomes na hora da apuração (se alguém sair da sala, o mural continua certo) */
   nomes: Record<string, string>;
   quando: number;
-  /** ordem final por lugar quando houve desempate (cada item é um lugar; empate divide o lugar) */
-  lugares?: string[][];
-  /** votos da rodada de desempate (só entre os empatados) */
-  desempate?: { votos: Record<string, number>; total: number };
 }
 
 /** Um lugar da classificação: 1º, 2º... (empate divide o mesmo lugar). */
@@ -324,22 +329,15 @@ export const semVotos = (r: Resultado): string[] => r.indicados.filter((id) => v
 
 /**
  * Classificação do resultado: 1º lugar, 2º lugar... Só ganha lugar quem recebeu voto. Quem tem os mesmos
- * votos divide o lugar e o próximo vem logo depois (1º, 2º, 2º, 3º). Depois de um desempate vale a ordem
- * que ele definiu.
+ * votos divide o lugar (no 1º lugar, todos ganham) e o próximo vem logo depois (1º, 2º, 2º, 3º).
  */
 export function classificacao(r: Resultado): Lugar[] {
   const comVoto = r.indicados.filter((id) => votosDe(r, id) > 0);
-  const conjunto = new Set(comVoto);
-  let grupos: string[][] | null = null;
-  if (Array.isArray(r.lugares)) {
-    const g = r.lugares
-      .map((ids) => (Array.isArray(ids) ? ids.filter((id) => typeof id === "string" && conjunto.has(id)) : []))
-      .filter((ids) => ids.length > 0);
-    const planos = g.flat();
-    if (planos.length === conjunto.size && new Set(planos).size === conjunto.size) grupos = g;
-  }
-  grupos ??= gruposPorVotos(comVoto, (id) => votosDe(r, id));
-  return grupos.map((ids, i) => ({ lugar: i + 1, ids, votos: votosDe(r, ids[0]) }));
+  return gruposPorVotos(comVoto, (id) => votosDe(r, id)).map((ids, i) => ({
+    lugar: i + 1,
+    ids,
+    votos: votosDe(r, ids[0]),
+  }));
 }
 
 /** Em que lugar a pessoa ficou (null se não concorreu). */
@@ -357,14 +355,7 @@ export function resultadoValido(r: unknown): r is Resultado {
     Array.isArray(x.indicados) &&
     !!x.votos &&
     typeof x.votos === "object" &&
-    typeof x.total === "number" &&
-    (x.lugares === undefined || (Array.isArray(x.lugares) && x.lugares.every((g) => Array.isArray(g)))) &&
-    (x.desempate === undefined ||
-      (!!x.desempate &&
-        typeof x.desempate === "object" &&
-        !!x.desempate.votos &&
-        typeof x.desempate.votos === "object" &&
-        typeof x.desempate.total === "number"))
+    typeof x.total === "number"
   );
 }
 

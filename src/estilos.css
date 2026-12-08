@@ -1575,11 +1575,6 @@ input[type="search"]::-webkit-search-cancel-button {
 .porcentagens li.sem-lugar .pct-lugar {
   border-style: dashed;
 }
-.porcentagens li.pct-desempate {
-  display: block;
-  font-size: 13px;
-  color: var(--aco);
-}
 .pct-nome {
   grid-area: nome;
   font-size: 14.5px;

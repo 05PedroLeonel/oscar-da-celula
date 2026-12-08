@@ -36,15 +36,14 @@ import {
   percentuais,
   pessoasExtras,
   proximaCategoria,
+  quantosPodemVotar,
   resultados,
-  resultadoValido,
   rodadaAberta,
   semVotos,
   votantesDe,
   type Categoria,
   type Resultado,
 } from "../src/lib/oscar.ts";
-import { mesclarDesempate } from "../src/lib/acoes.ts";
 import { etapaRevelacao, momentoDoPasso, REVELACAO, roteiroRevelacao } from "../src/lib/revelacao.ts";
 import { abrirSala, chaveDaSala, identidadeNormalizada, selarSala } from "../src/lib/sala.ts";
 import { PADRAO, SUGESTOES } from "../src/lib/sugestoes.ts";
@@ -320,44 +319,16 @@ test("classificação: 1º, 2º, 3º...; empate divide o lugar; sem voto fica se
   assert.equal(lugarDe(r, "e"), 3, "depois de um empate o próximo lugar vem logo em seguida");
   assert.equal(lugarDe(r, "d"), null);
   assert.deepEqual(classificacao(resultadoCom({ a: 0, b: 0 })), [], "ninguém votou: ninguém tem lugar");
-  // Ordem guardada inválida (gente de fora, repetida ou faltando) é ignorada.
+  const empate = resultadoCom({ a: 3, b: 3, c: 1 });
+  assert.deepEqual(empate.vencedores, ["a", "b"]);
   assert.deepEqual(
-    classificacao({ ...r, lugares: [["x"], ["b", "b"]] }).map((l) => l.ids),
-    [["b"], ["a", "c"], ["e"]],
-  );
-});
-
-test("desempate: decide a ordem dos empatados e mantém os outros lugares", () => {
-  const antes = resultadoCom({ a: 4, b: 4, c: 2, d: 0 });
-  assert.deepEqual(antes.vencedores, ["a", "b"]);
-  const rodada = (o: Record<string, number>) => ({ votos: new Map(Object.entries(o)), votantes: 6 });
-
-  const depois = mesclarDesempate(antes, ["a", "b"], rodada({ a: 2, b: 4 }));
-  assert.deepEqual(depois.vencedores, ["b"]);
-  assert.deepEqual(
-    classificacao(depois).map((l) => [l.lugar, l.ids]),
+    classificacao(empate).map((l) => [l.lugar, l.ids]),
     [
-      [1, ["b"]],
-      [2, ["a"]],
-      [3, ["c"]],
+      [1, ["a", "b"]],
+      [2, ["c"]],
     ],
-    "o 3º lugar continua lá",
+    "empate em 1º: os dois ficam com o 1º lugar",
   );
-  assert.deepEqual(semVotos(depois), ["d"]);
-  assert.deepEqual(depois.votos, antes.votos, "os votos da votação principal continuam");
-  assert.deepEqual(depois.desempate, { votos: { a: 2, b: 4 }, total: 6 });
-  assert.ok(resultadoValido(depois));
-
-  const deNovo = mesclarDesempate(antes, ["a", "b"], rodada({ a: 3, b: 3 }));
-  assert.deepEqual(deNovo.vencedores, ["a", "b"], "empatou de novo: os dois continuam em 1º");
-  assert.deepEqual(
-    classificacao(deNovo).map((l) => l.ids),
-    [["a", "b"], ["c"]],
-  );
-  const semVoto = mesclarDesempate(antes, ["a", "b"], rodada({}));
-  assert.deepEqual(semVoto.vencedores, ["a", "b"], "ninguém votou no desempate: fica como estava");
-  assert.equal(resultadoValido({ ...depois, desempate: "lixo" }), false);
-  assert.equal(resultadoValido({ ...depois, lugares: [1, 2] }), false);
 });
 
 test("revelação: do último lugar até o 2º, depois o envelope do 1º e o pódio", () => {
@@ -398,4 +369,17 @@ test("revelação: do último lugar até o 2º, depois o envelope do 1º e o pó
   assert.equal(comSemVoto.passos.length, 0, "quem não teve voto não é apresentado no tapete");
   assert.notEqual(comSemVoto.podio, null, "mas aparece no pódio final");
   assert.deepEqual(roteiroRevelacao(resultadoCom({ a: 0, b: 0 })).lugares, []);
+});
+
+test("indicados: dá para levar só 1 para a votação; quem é a única opção não entra na conta de quem vota", () => {
+  assert.equal(ajustes(doc({ ajustes: { indicados: 1 } })).indicados, 1);
+  assert.equal(ajustes(doc({ ajustes: { indicados: 0 } })).indicados, 1, "abaixo de 1 vira 1");
+  const c = (o: Record<string, number>) => ({ votos: new Map(Object.entries(o)), votantes: 9 });
+  assert.deepEqual(maisVotados(c({ a: 5, b: 3, c: 1 }), 1), ["a"]);
+  assert.deepEqual(maisVotados(c({ a: 4, b: 4, c: 1 }), 1), ["a", "b"], "empate no topo: vão os dois");
+  assert.equal(quantosPodemVotar(["a", "b", "c"], ["a"], false), 2, "o único indicado não vota em si mesmo");
+  assert.equal(quantosPodemVotar(["a", "b", "c"], ["a"], true), 3, "a não ser que os líderes deixem");
+  assert.equal(quantosPodemVotar(["a", "b", "c"], ["a", "b"], false), 3);
+  assert.equal(quantosPodemVotar(["a", "b"], ["x-1"], false), 2, "indicado sem celular: todos votam");
+  assert.equal(quantosPodemVotar(["a"], [], false), 0);
 });

@@ -112,11 +112,7 @@ export function Votacao({ compacta }: { compacta?: boolean }) {
         {cat?.img ? <ImagemCategoria id={cat.id} className="votacao-imagem" /> : null}
         <div>
           <p className="votacao-etapa">
-            {indicacao
-              ? `Indique até ${max} pessoas`
-              : e.desempate
-                ? "Desempate: vote em uma pessoa"
-                : "Vote em uma pessoa"}
+            {indicacao ? `Indique até ${max} pessoas` : opcoes.length ? "Vote em uma pessoa" : "Votação aberta"}
           </p>
           {cat && <h2 className="votacao-categoria">{cat.titulo}</h2>}
           {cat?.descricao && !compacta && <p className="votacao-descricao">{cat.descricao}</p>}
@@ -138,7 +134,11 @@ export function Votacao({ compacta }: { compacta?: boolean }) {
       )}
 
       {opcoes.length === 0 ? (
-        <p className="dica centro">Nesta rodada não tem em quem você possa votar (ninguém vota em si mesmo).</p>
+        <p className="dica centro">
+          {e.indicados.length === 1 && !indicacao
+            ? "Só tem você concorrendo nesta categoria. É só esperar o resultado!"
+            : "Nesta rodada não tem em quem você possa votar (ninguém vota em si mesmo)."}
+        </p>
       ) : (
         <ul className={`grade-votos ${opcoes.length <= 4 ? "poucos" : ""}`}>
           {filtradas.map(({ id, p }) => {
@@ -161,24 +161,26 @@ export function Votacao({ compacta }: { compacta?: boolean }) {
         </ul>
       )}
 
-      <footer className="votacao-rodape" aria-live="polite">
-        {estado === "salvando" ? (
-          <span>
-            <LoaderCircle className="girar" size={16} /> Salvando…
-          </span>
-        ) : escolhidos.length ? (
-          <span>
-            <Check size={16} /> {indicacao ? "Suas indicações" : "Seu voto"}: <strong>{escolhidos.join(", ")}</strong>
-          </span>
-        ) : (
-          <span>{indicacao ? "Toque nas pessoas que você quer indicar." : "Toque em quem você quer que ganhe."}</span>
-        )}
-        <small>
-          {tempoAcabou
-            ? "O tempo acabou: a rodada já vai fechar."
-            : "Dá para trocar até o tempo acabar. O voto é secreto."}
-        </small>
-      </footer>
+      {opcoes.length > 0 && (
+        <footer className="votacao-rodape" aria-live="polite">
+          {estado === "salvando" ? (
+            <span>
+              <LoaderCircle className="girar" size={16} /> Salvando…
+            </span>
+          ) : escolhidos.length ? (
+            <span>
+              <Check size={16} /> {indicacao ? "Suas indicações" : "Seu voto"}: <strong>{escolhidos.join(", ")}</strong>
+            </span>
+          ) : (
+            <span>{indicacao ? "Toque nas pessoas que você quer indicar." : "Toque em quem você quer que ganhe."}</span>
+          )}
+          <small>
+            {tempoAcabou
+              ? "O tempo acabou: a rodada já vai fechar."
+              : "Dá para trocar até o tempo acabar. O voto é secreto."}
+          </small>
+        </footer>
+      )}
     </section>
   );
 }
