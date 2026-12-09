@@ -71,6 +71,11 @@ export function Jogo() {
     window.scrollTo({ top: 0 });
   }, []);
 
+  const nomeGrupo = useNomeCelula();
+  useEffect(() => {
+    document.title = `Oscar da ${nomeGrupo}`;
+  }, [nomeGrupo]);
+
   useEffect(
     () =>
       m.aoEvento((ev) => {
