@@ -221,7 +221,7 @@ function CriarJogador({ recuperar, souLider }: { recuperar: () => void; souLider
           onChange={(e) => setNome(e.target.value)}
           maxLength={32}
           autoComplete="name"
-          placeholder="Como te chamam"
+          placeholder="Como te chamam na célula"
           required
         />
       </label>

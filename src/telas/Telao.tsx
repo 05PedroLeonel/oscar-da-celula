@@ -183,7 +183,7 @@ function Conectando() {
   return (
     <div className="cena cena-centro">
       <LoaderCircle className="girar" size={48} />
-      <p className="cena-texto">Conectando ao Oscar…</p>
+      <p className="cena-texto">Conectando ao Oscar da célula…</p>
     </div>
   );
 }
@@ -314,7 +314,7 @@ function CenaTapete() {
           </ul>
         )}
         <aside className="tapete-qr">
-          <QrCode texto={link} rotulo="QR Code para entrar no Oscar" />
+          <QrCode texto={link} rotulo="QR Code para entrar no Oscar da célula" />
           <strong>Aponte a câmera</strong>
           <span>
             {pessoas.length} {pessoas.length === 1 ? "pessoa no tapete" : "pessoas no tapete"}
