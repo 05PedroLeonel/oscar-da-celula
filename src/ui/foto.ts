@@ -1,5 +1,11 @@
 // Fotos são reduzidas no próprio celular antes de sair (as mensagens da sala têm limite de tamanho).
 
+/**
+ * Foto de perfil: 256 px e até ~20 mil caracteres. Cada celular recebe a foto de todo mundo, então com
+ * 200 pessoas isso faz diferença (dá ~10 MB por celular em vez de ~20 MB); no telão quase não se nota.
+ */
+export const OPCOES_FOTO = { lado: 256, quadrado: true, maxChars: 20_000 } as const;
+
 /** Reduz uma foto até caber no limite (data URL JPEG). */
 export async function comprimirImagem(
   arquivo: File,

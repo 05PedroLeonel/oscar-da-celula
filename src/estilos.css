@@ -1556,7 +1556,7 @@ input[type="search"]::-webkit-search-cancel-button {
   place-items: center;
   border-radius: 50%;
   border: 1.5px solid rgba(255, 255, 255, 0.32);
-  font: 600 14px / 1 var(--serif);
+  font: 700 13px / 1 var(--fonte);
   color: var(--gelo);
 }
 .porcentagens li.lugar-1 .pct-lugar {
@@ -3526,7 +3526,8 @@ input[type="search"]::-webkit-search-cancel-button {
   place-items: center;
   background: var(--branco);
   color: var(--marinho);
-  font: 600 calc(var(--u) * 2.5) / 1 var(--serif);
+  /* números pequenos em fonte sem serifa: no Bodoni, o 4 parece um 1 de longe */
+  font: 700 calc(var(--u) * 2.4) / 1 var(--fonte);
   box-shadow:
     0 0 0 calc(var(--u) * 0.32) var(--marinho),
     0 0 0 calc(var(--u) * 0.5) rgba(255, 255, 255, 0.75),
@@ -3552,7 +3553,7 @@ input[type="search"]::-webkit-search-cancel-button {
   bottom: calc(var(--u) * -1.8);
   width: calc(var(--u) * 7.6);
   height: calc(var(--u) * 7.6);
-  font-size: calc(var(--u) * 3.6);
+  font-size: calc(var(--u) * 3.5);
 }
 .rev-nome {
   width: var(--w-nome, calc(var(--u) * 26));

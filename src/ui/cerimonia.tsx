@@ -46,7 +46,7 @@ export function Retrato({
       aria-label={n}
     >
       {p?.foto ? (
-        <img src={p.foto} alt="" draggable={false} />
+        <img src={p.foto} alt="" draggable={false} loading="lazy" decoding="async" />
       ) : (
         <span className="retrato-iniciais">{iniciais(n)}</span>
       )}
@@ -70,16 +70,22 @@ export function Estrela({ tamanho = 18, className = "" }: { tamanho?: number; cl
  * Segundos que faltam até "fim" (relógio de quem abriu a rodada). Nunca passa da duração configurada:
  * um celular com o relógio atrasado não mostra tempo a mais.
  */
+const restanteDe = (fim: number | null, duracao: number) =>
+  fim ? Math.max(0, Math.min(duracao, Math.ceil((fim - Date.now()) / 1000))) : 0;
+
+/**
+ * Segundos que faltam. Confere 4 vezes por segundo, mas só redesenha a tela quando o número muda
+ * (com 200 pessoas na grade de votação, redesenhar à toa pesa no celular).
+ */
 export function useRestante(fim: number | null, duracao: number): number {
-  const [agora, setAgora] = useState(() => Date.now());
+  const [restante, setRestante] = useState(() => restanteDe(fim, duracao));
   useEffect(() => {
+    setRestante(restanteDe(fim, duracao));
     if (!fim) return;
-    setAgora(Date.now());
-    const t = setInterval(() => setAgora(Date.now()), 250);
+    const t = setInterval(() => setRestante(restanteDe(fim, duracao)), 250);
     return () => clearInterval(t);
-  }, [fim]);
-  if (!fim) return 0;
-  return Math.max(0, Math.min(duracao, Math.ceil((fim - agora) / 1000)));
+  }, [fim, duracao]);
+  return fim ? restante : 0;
 }
 
 export const formatarTempo = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;

@@ -10,7 +10,7 @@ import { CORES_PERSONAGEM, estilo, Modal, useAvisar } from "../ui/comum";
 import { useMotor, useSala, useVersao } from "../ui/contexto";
 import { tocar } from "../ui/efeitos";
 import { Faixas, Marca, StatusConexao } from "../ui/marca";
-import { comprimirImagem } from "../ui/foto";
+import { comprimirImagem, OPCOES_FOTO } from "../ui/foto";
 import { abrirTelao, celulaPadrao, conferirNaPadrao, ehCelulaPadrao, irParaInicio } from "../ui/navegacao";
 import { CamposSenhaLider, useSenhaLider, type ResultadoSenha } from "../ui/senhaLider";
 import { Sobre } from "./Sobre";
@@ -179,7 +179,7 @@ export function EscolherFoto({ foto, aoMudar }: { foto: string | null; aoMudar: 
           e.target.value = "";
           if (!f) return;
           setLendo(true);
-          void comprimirImagem(f, { lado: 360, quadrado: true, maxChars: 40_000 })
+          void comprimirImagem(f, OPCOES_FOTO)
             .then(aoMudar)
             .catch(() => avisar({ texto: "Não consegui usar essa foto. Tente outra.", tipo: "erro" }))
             .finally(() => setLendo(false));

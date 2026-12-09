@@ -349,13 +349,13 @@ export class Motor {
   private inscricoes(): string[] {
     const t = this.t;
     if (this.papel === "lider") return [`${t.base}/#`];
+    // Presença ("online") só interessa aos líderes; com 200 pessoas, receber a de todo mundo pesa no celular.
     const lista = [
       t.cfg,
       t.cont,
       t.aprov,
       t.grupos,
       t.placar,
-      t.pres,
       `${t.base}/tema/+`,
       `${t.base}/vivo/+`,
       `${t.base}/img/+`,
@@ -820,10 +820,15 @@ export class Motor {
     const carga = await this.cargaPresenca(false);
     if (!carga) return;
     this.relay.publicar(this.t.pres, carga, { qos: 0 });
-    if (this.relay.conectados() > 0) {
-      this.online.set(id, { t: Date.now(), papel: this.papel === "lider" ? "l" : "j" });
-      this.notificar();
-    }
+    if (this.relay.conectados() > 0) this.marcarOnline(id, this.papel === "lider" ? "l" : "j");
+  }
+
+  /** Atualiza a presença; a tela só redesenha quando alguém aparece (ou muda de papel), não a cada aviso. */
+  private marcarOnline(id: string, papel: "l" | "j") {
+    const antes = this.online.get(id);
+    const agora = Date.now();
+    this.online.set(id, { t: agora, papel });
+    if (!antes || antes.t <= agora - ONLINE_MS || antes.papel !== papel) this.notificar();
   }
 
   private async receberPresenca(carga: Uint8Array) {
@@ -837,9 +842,9 @@ export class Motor {
         s?: unknown;
       };
       if (typeof d.id !== "string" || d.id.length > 40) return;
-      if (d.s) this.online.delete(d.id);
-      else this.online.set(d.id, { t: Date.now(), papel: d.p === "l" ? "l" : "j" });
-      this.notificar();
+      if (d.s) {
+        if (this.online.delete(d.id)) this.notificar();
+      } else this.marcarOnline(d.id, d.p === "l" ? "l" : "j");
     } catch {
       /* presença inválida */
     }
@@ -872,6 +877,7 @@ export class Motor {
 
   async definirPapel(p: Papel | null): Promise<void> {
     if (this.papel !== p) this.enviarSaida();
+    const antes = this.relay ? this.inscricoes() : null;
     this.papel = p;
     A.gravar(`${this.arm}.modo`, p);
     this.cacheChaves.clear();
@@ -880,7 +886,11 @@ export class Motor {
       const c = classificar(this.celula.base, t);
       if (c) this.enfileirar(t, () => this.processar(t, c, b.env, -1));
     }
-    this.reiniciarConexao();
+    // Quem só ganha inscrições novas (o participante que acabou de entrar) continua na mesma conexão:
+    // reconectar faria o celular baixar de novo as fotos de todo mundo.
+    const depois = this.inscricoes();
+    if (this.relay && antes && antes.every((t) => depois.includes(t))) this.relay.inscrever(depois);
+    else this.reiniciarConexao();
     this.persistirProprios();
     this.notificar();
     await this.prepararSaida();

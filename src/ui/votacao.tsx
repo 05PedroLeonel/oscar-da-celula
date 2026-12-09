@@ -1,7 +1,8 @@
 // Votação no celular: indicação (até 3 nomes) ou voto final (1 nome). Cada toque já salva; dá para
 // trocar até o líder fechar a rodada. Usada pelo participante e pelo líder que também concorre.
 import { Check, LoaderCircle, Search } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Participante } from "../lib/visao";
 import * as Acoes from "../lib/acoes";
 import { maxEscolhas } from "../lib/oscar";
 import { AnelTempo, Retrato, useRestante } from "./cerimonia";
@@ -96,6 +97,13 @@ export function Votacao({ compacta }: { compacta?: boolean }) {
     salvar([...escolha, id]);
   };
 
+  // A grade não precisa redesenhar a cada segundo do relógio: cada pessoa só muda quando é escolhida.
+  const tocarAtual = useRef(tocarEm);
+  useEffect(() => {
+    tocarAtual.current = tocarEm;
+  });
+  const aoTocar = useCallback((id: string) => tocarAtual.current(id), []);
+
   const filtradas = useMemo(() => {
     const q = semAcento(busca.trim());
     const lista = opcoes.map((id) => ({ id, p: mapa.get(id) })).filter((x) => x.p);
@@ -141,22 +149,16 @@ export function Votacao({ compacta }: { compacta?: boolean }) {
         </p>
       ) : (
         <ul className={`grade-votos ${opcoes.length <= 4 ? "poucos" : ""}`}>
-          {filtradas.map(({ id, p }) => {
-            const sel = escolha.includes(id);
-            return (
-              <li key={id}>
-                <button className={`voto ${sel ? "escolhido" : ""}`} aria-pressed={sel} onClick={() => tocarEm(id)}>
-                  <Retrato p={p} tamanho={opcoes.length <= 4 ? 112 : 84} selecionado={sel} />
-                  <span className="voto-nome">{p!.nome}</span>
-                  {sel && (
-                    <span className="voto-check" aria-hidden="true">
-                      <Check size={16} strokeWidth={3} />
-                    </span>
-                  )}
-                </button>
-              </li>
-            );
-          })}
+          {filtradas.map(({ id, p }) => (
+            <ItemVoto
+              key={id}
+              id={id}
+              p={p!}
+              sel={escolha.includes(id)}
+              tamanho={opcoes.length <= 4 ? 112 : 84}
+              aoTocar={aoTocar}
+            />
+          ))}
           {filtradas.length === 0 && <li className="dica">Ninguém com esse nome.</li>}
         </ul>
       )}
@@ -184,3 +186,32 @@ export function Votacao({ compacta }: { compacta?: boolean }) {
     </section>
   );
 }
+
+/** Uma pessoa na grade de votação (só redesenha quando muda se está escolhida). */
+const ItemVoto = memo(function ItemVoto({
+  id,
+  p,
+  sel,
+  tamanho,
+  aoTocar,
+}: {
+  id: string;
+  p: Participante;
+  sel: boolean;
+  tamanho: number;
+  aoTocar: (id: string) => void;
+}) {
+  return (
+    <li>
+      <button className={`voto ${sel ? "escolhido" : ""}`} aria-pressed={sel} onClick={() => aoTocar(id)}>
+        <Retrato p={p} tamanho={tamanho} selecionado={sel} />
+        <span className="voto-nome">{p.nome}</span>
+        {sel && (
+          <span className="voto-check" aria-hidden="true">
+            <Check size={16} strokeWidth={3} />
+          </span>
+        )}
+      </button>
+    </li>
+  );
+});
