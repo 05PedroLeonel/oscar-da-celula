@@ -10,8 +10,8 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
           <li>Você entra pelo QR Code do telão ou pelo link que o líder mandou.</li>
           <li>Coloca o seu nome e uma foto. É ela que aparece no telão se você for indicado ou ganhar.</li>
           <li>
-            Os líderes mostram uma categoria por vez. Dependendo da categoria, primeiro cada um indica até 3 pessoas e
-            os mais indicados vão para a votação final.
+            Os líderes mostram uma categoria por vez. Dependendo da categoria, a votação já decide ou primeiro o
+            pessoal indica e os mais indicados vão para a votação final.
           </li>
           <li>A votação abre no seu celular por alguns segundos. Dá para trocar o voto até o tempo acabar.</li>
           <li>

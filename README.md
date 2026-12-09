@@ -11,8 +11,8 @@ Site: https://05pedroleonel.github.io/oscar-da-celula/
 
 1. Entra pelo QR Code do telão (ou pelo link), coloca o nome e uma **foto**. É ela que aparece no telão.
 2. Fica no **tapete vermelho** até a cerimônia começar. O telão mostra quem vai chegando.
-3. Em cada categoria, o celular abre a **indicação** (até 3 nomes) e depois a **votação** (1 nome), com contagem
-   regressiva. Cada toque já salva e dá para trocar até o tempo acabar. Ninguém vota em si mesmo (os líderes podem
+3. Em cada categoria, o celular abre a **votação** (cada um vota em 1 pessoa; os líderes podem mudar para até 3 nos
+   Ajustes), com contagem regressiva. Com 2 ou mais indicados por categoria, antes tem a **indicação**. Cada toque já salva e dá para trocar até o tempo acabar. Ninguém vota em si mesmo (os líderes podem
    liberar) e o voto é secreto.
 4. O resultado aparece no celular junto com o telão, lugar por lugar ("3º lugar", "2º lugar"…), e no fim a
    classificação completa. Quem aparece recebe o aviso "É você!"; quem ganha recebe confete. Quem fica no pódio
@@ -38,7 +38,9 @@ Site: https://05pedroleonel.github.io/oscar-da-celula/
 - **Ao vivo**: um botão grande faz o próximo passo da categoria (mostrar, abrir indicação, abrir votação, revelar,
   discurso, próxima). A rodada fecha sozinha quando o tempo acaba ou quando todo mundo votou; também dá para encerrar,
   dar mais 15 s ou cancelar. Depois de fechada, o resultado fica só com os líderes (dá para espiar) até revelar.
-  Empate: quem empatou divide o lugar; no 1º lugar, todos os empatados ganham juntos (não tem desempate).
+  Empate: quem empatou divide o lugar; no 1º lugar, todos os empatados ganham juntos. Não tem desempate em lugar
+  nenhum: com 1 indicado a votação já decide (sem segunda votação), e nos cortes de quem aparece os empatados entram
+  ou ficam de fora juntos.
 - Três jeitos de sair os indicados, por categoria: **o pessoal indica** (os mais indicados vão para a votação), **os
   líderes escolhem** ou **todo mundo concorre**.
 - **Categorias**: começa com 15 e tem **100 prontas** para escolher; criar, editar, mudar a ordem e apagar. Cada uma
@@ -46,7 +48,8 @@ Site: https://05pedroleonel.github.io/oscar-da-celula/
 - **Pessoas**: quem entrou pelo celular e quem os líderes adicionaram **sem celular** (com foto: concorre, mas não
   vota). Líder também pode entrar como participante e votar pela aba Ao vivo.
 - **Resultados**: vencedores, votos, card de cada um, mostrar de novo no telão e refazer.
-- **Ajustes**: link e QR da sala, link do telão, regras (tempos, voto em si mesmo, quantos indicados de 1 a 5,
+- **Ajustes**: link e QR da sala, link do telão, regras (tempos, em quantas pessoas cada um vota, voto em si mesmo,
+  quantos indicados de 1 a 5,
   mostrar as categorias antes), sala fechada, nome, senhas de líder, apagar os resultados e backup.
 
 ## Salas e senhas

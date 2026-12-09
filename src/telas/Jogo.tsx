@@ -3,7 +3,7 @@
 import { Award, Camera, KeyRound, LoaderCircle, Mic, Sparkles, UserX } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as Acoes from "../lib/acoes";
-import { lugarDe, type Estado, type Resultado } from "../lib/oscar";
+import { lugarDe, votacaoUnica, type Estado, type Resultado } from "../lib/oscar";
 import type { Participante } from "../lib/visao";
 import { momentoDoPasso, nomeLugar, type PassoRevelacao } from "../lib/revelacao";
 import { BotaoCard } from "../ui/botaoCard";
@@ -235,13 +235,16 @@ function useCategoria(e: Estado) {
 
 function ProximaCategoria({ e }: { e: Estado }) {
   const { cat, posicao, total } = useCategoria(e);
+  const a = useAjustes();
   if (!cat) return <Chegada abrirPerfil={() => {}} />;
-  const proximo =
-    cat.modo === "pessoal"
-      ? "A indicação já vai abrir: você vai escolher até 3 pessoas."
-      : cat.modo === "lider"
-        ? "Os líderes estão escolhendo os indicados."
-        : "Todo mundo concorre: a votação já vai abrir.";
+  const pessoas = a.escolhas === 1 ? "1 pessoa" : `até ${a.escolhas} pessoas`;
+  const proximo = votacaoUnica(cat, a)
+    ? a.escolhas === 1
+      ? "Todo mundo concorre: a votação já vai abrir."
+      : `Todo mundo concorre: a votação já vai abrir e você vai escolher ${pessoas}.`
+    : cat.modo === "pessoal"
+      ? `A indicação já vai abrir: você vai escolher ${pessoas}.`
+      : "Os líderes estão escolhendo os indicados.";
   return (
     <section className="palco categoria-celular" key={cat.id}>
       <p className="palco-sobre">

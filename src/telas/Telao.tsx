@@ -398,7 +398,11 @@ function CenaRodada({ e, cat, som }: { e: Estado; cat: Categoria; som: boolean }
         <AnelTempo restante={restante} duracao={duracao} tamanho={0} />
         <div className="rodada-info">
           <p className="rodada-chamada">
-            {indicacao ? `Indiquem até ${maxEscolhas(e)} pessoas pelo celular` : "Votem pelo celular"}
+            {maxEscolhas(e) === 1
+              ? indicacao
+                ? "Indiquem 1 pessoa pelo celular"
+                : "Votem pelo celular"
+              : `${indicacao ? "Indiquem" : "Votem em"} até ${maxEscolhas(e)} pessoas pelo celular`}
           </p>
           <p className="rodada-contagem">
             <strong>{votantes}</strong> de {total} já {indicacao ? "indicaram" : "votaram"}

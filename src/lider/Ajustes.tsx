@@ -452,7 +452,7 @@ export function Ajustes({ pedirSaida }: { pedirSaida: () => void }) {
   );
 }
 
-/** Regras da votação: tempos, voto em si mesmo, quantos indicados e se a lista aparece antes. */
+/** Regras da votação: tempos, em quantas pessoas cada um vota, voto em si mesmo, quantos indicados e se a lista aparece antes. */
 function SecaoRegras() {
   const m = useMotor();
   const avisar = useAvisar();
@@ -462,7 +462,7 @@ function SecaoRegras() {
   useEffect(() => setF(a), [assinatura]); // eslint-disable-line react-hooks/exhaustive-deps
   const mudou = JSON.stringify(f) !== assinatura;
   const numero = (
-    k: "segIndicacao" | "segVotacao" | "segDiscurso" | "indicados",
+    k: "segIndicacao" | "segVotacao" | "segDiscurso" | "indicados" | "escolhas",
     rotulo: string,
     min: number,
     max: number,
@@ -491,8 +491,14 @@ function SecaoRegras() {
         {numero("segIndicacao", "Tempo da indicação", 10, 600, "seg")}
         {numero("segVotacao", "Tempo da votação", 10, 600, "seg")}
         {numero("segDiscurso", "Tempo do discurso", 10, 300, "seg")}
+        {numero("escolhas", "Cada um vota em", 1, 3, f.escolhas === 1 ? "pessoa" : "pessoas")}
         {numero("indicados", "Indicados por categoria", 1, 5, f.indicados === 1 ? "pessoa" : "pessoas")}
       </div>
+      <p className="dica">
+        Com 1 indicado por categoria, a votação já decide: quem tiver mais votos ganha. Com 2 ou mais, primeiro o
+        pessoal indica e os mais indicados vão para a votação final, onde cada um vota em 1. Empate não tem
+        desempate: quem empata divide o lugar e, no 1º lugar, todos ganham.
+      </p>
       <label className="check">
         <input
           type="checkbox"
@@ -519,6 +525,7 @@ function SecaoRegras() {
             segVotacao: Math.max(10, Math.min(600, Math.round(f.segVotacao) || 30)),
             segDiscurso: Math.max(10, Math.min(300, Math.round(f.segDiscurso) || 30)),
             indicados: Math.max(1, Math.min(5, Math.round(f.indicados) || 3)),
+            escolhas: Math.max(1, Math.min(3, Math.round(f.escolhas) || 1)),
           });
           avisar({ texto: "Regras salvas.", tipo: "ok" });
         }}
