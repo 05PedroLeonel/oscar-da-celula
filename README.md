@@ -6,6 +6,13 @@ Cada célula tem a sua sala, com o nome dela.
 
 Site: https://05pedroleonel.github.io/oscar-da-celula/
 
+## Cabeçalho e menu
+
+Na página inicial, o cabeçalho é igual em todos os sites: **menu (três linhas)** e o **nome do site** de um lado,
+**Sou líder** no outro canto. O menu tem **Sou líder**, **Área interativa** (uma pasta com todos os sites, para
+navegar entre eles: `src/lib/sites.ts`), **Como funciona para o membro**, **Dúvidas** e **Sobre e privacidade**.
+Site novo: um item a mais em `src/lib/sites.ts`, em cada um dos sites.
+
 ## Como funciona
 
 **Participante**

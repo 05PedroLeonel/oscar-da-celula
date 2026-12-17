@@ -12,6 +12,8 @@ import { Faixas, Marca, StatusConexao } from "../ui/marca";
 import { comprimirImagem, OPCOES_FOTO } from "../ui/foto";
 import { abrirTelao, ehCelulaPadrao, irParaInicio } from "../ui/navegacao";
 import { CamposSenhaLider, useSenhaLider, } from "../ui/senhaLider";
+import { MenuSite } from "../ui/menuSite";
+import { COMO_FUNCIONA, DUVIDAS } from "./ajudaOscar";
 import { Sobre } from "./Sobre";
 
 export function Titulo({ celula }: { celula?: string }) {
@@ -35,10 +37,20 @@ export function Entrada() {
   return (
     <div className="entrada">
       <Faixas />
-      <header className="entrada-topo">
-        <Marca />
-        <button className="botao contorno pequeno" onClick={() => setSenhaAberta(true)}>
-          <KeyRound size={16} /> Sou líder
+      <header className="entrada-topo cabecalho-site">
+        <div className="cabecalho-esquerda">
+          <MenuSite
+            atual="oscar"
+            nome="Oscar da Célula"
+            aoSouLider={() => setSenhaAberta(true)}
+            aoSobre={() => setSobre(true)}
+            comoFunciona={COMO_FUNCIONA}
+            duvidas={DUVIDAS}
+          />
+          <Marca />
+        </div>
+        <button type="button" className="botao-sou-lider" onClick={() => setSenhaAberta(true)}>
+          <KeyRound size={16} aria-hidden /> Sou líder
         </button>
       </header>
       <main className="entrada-conteudo">

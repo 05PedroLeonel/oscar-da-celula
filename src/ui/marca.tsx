@@ -14,11 +14,12 @@ export function Faixas({ compacto }: { compacto?: boolean }) {
   );
 }
 
+/** O nome do site. Nas barras de dentro da sala (pequena), só "Oscar", para caber. */
 export function Marca({ pequena }: { pequena?: boolean }) {
   return (
-    <span className={`marca ${pequena ? "pequena" : ""}`} aria-label="Oscar da célula">
+    <span className={`marca ${pequena ? "pequena" : ""}`} aria-label="Oscar da Célula">
       <Estrela tamanho={pequena ? 14 : 16} className="marca-estrela" />
-      Oscar
+      {pequena ? "Oscar" : "Oscar da Célula"}
     </span>
   );
 }

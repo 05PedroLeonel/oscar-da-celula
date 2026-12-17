@@ -38,6 +38,8 @@ import { Faixas, Marca } from "../ui/marca";
 import { abrirTelao, celulaPadrao, conferirNaPadrao, irParaSala, relays } from "../ui/navegacao";
 import { CamposSenhaLider, useSenhaLider } from "../ui/senhaLider";
 import { Titulo } from "./Entrada";
+import { MenuSite } from "../ui/menuSite";
+import { COMO_FUNCIONA, DUVIDAS } from "./ajudaOscar";
 import { Sobre } from "./Sobre";
 
 const VAZIA: IdentidadeSala = { celula: "", setor: "", unidade: "" };
@@ -55,11 +57,21 @@ export function Inicio({ aoCriar }: { aoCriar: (m: Motor) => void }) {
   return (
     <div className="entrada">
       <Faixas />
-      <header className="entrada-topo">
-        <Marca />
+      <header className="entrada-topo cabecalho-site">
+        <div className="cabecalho-esquerda">
+          <MenuSite
+            atual="oscar"
+            nome="Oscar da Célula"
+            aoSouLider={() => setLider(true)}
+            aoSobre={() => setSobre(true)}
+            comoFunciona={COMO_FUNCIONA}
+            duvidas={DUVIDAS}
+          />
+          <Marca />
+        </div>
         {padrao && (
-          <button className="botao contorno pequeno" onClick={() => setLider(true)}>
-            <KeyRound size={16} /> Sou líder
+          <button type="button" className="botao-sou-lider" onClick={() => setLider(true)}>
+            <KeyRound size={16} aria-hidden /> Sou líder
           </button>
         )}
       </header>
