@@ -36,7 +36,7 @@ export function BotaoCard({
           categoria: cat?.titulo ?? "Prêmio da noite",
           nome,
           foto: p?.foto ?? null,
-          cor: p?.cor ?? "#9CC0FF",
+          cor: p?.cor ?? "#E3B955",
           celula,
           quando: r.quando,
           lugar: r.indicados.length > 1 ? lugarDe(r, id) : null,

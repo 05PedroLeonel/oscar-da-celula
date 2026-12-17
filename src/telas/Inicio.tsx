@@ -1,9 +1,9 @@
-// Início (sem sala aberta): entrar como membro (célula padrão), entrar numa sala fechada (nome + senha)
-// ou criar a sala de uma célula. Só líderes criam salas: antes do formulário vem a senha de líder.
-// Toda sala tem a sua senha de líder (separada). Senha pessoal: sala permanente, que já sai liberada
-// para os líderes da célula (cada um abre o painel com a própria senha pessoal). Senha geral (líder
-// central): sala temporária (3 dias), que só abre com a senha de líder da sala.
-// "Sou líder", no alto, abre o painel da célula padrão (só com a senha pessoal).
+// Início (sem sala aberta): testar na sala de teste, entrar na sala da célula (nome + senha) ou criar a
+// sala de uma célula. Não há atalho para nenhuma sala de célula: só pelo QR Code dela ou pelo nome e senha.
+// Só líderes com senha criam salas: antes do formulário vem a senha de líder (da sala de teste). Toda sala
+// tem a sua própria senha de líder e não abre com a senha de outra. Senha pessoal: sala permanente.
+// Senha geral: sala temporária (3 dias).
+// "Sou líder", no alto, abre o painel da sala de teste.
 import {
   ArrowRight,
   Check,
@@ -16,30 +16,23 @@ import {
   Plus,
   ShieldCheck,
   User,
-  Users,
-  X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import * as A from "../lib/armazenamento";
-import { abrirToken, criarGenese, normalizarSenha, type LideresDe } from "../lib/celula";
+import { criarGenese, normalizarSenha, type LideresDe } from "../lib/celula";
 import { Motor } from "../lib/motor";
 import {
   buscarSala,
   chaveDaSala,
-  detalheDaSala,
-  esquecerSala,
   identidadeValida,
-  lembrarSala,
   limparIdentidade,
   MIN_SENHA_SALA,
-  salasSalvas,
   selarSala,
   senhaSalaValida,
   type IdentidadeSala,
-  type SalaSalva,
 } from "../lib/sala";
 import { CamposSala } from "../ui/camposSala";
-import { Confirmar, Modal } from "../ui/comum";
+import { Modal } from "../ui/comum";
 import { tocar, vibrar } from "../ui/efeitos";
 import { Faixas, Marca } from "../ui/marca";
 import { abrirTelao, celulaPadrao, conferirNaPadrao, irParaSala, relays } from "../ui/navegacao";
@@ -56,8 +49,6 @@ export function Inicio({ aoCriar }: { aoCriar: (m: Motor) => void }) {
   const padrao = celulaPadrao();
   const [tela, setTela] = useState<"menu" | "entrar" | "criar">("menu");
   const [ident, setIdent] = useState<IdentidadeSala>(VAZIA);
-  const [lista, setLista] = useState<SalaSalva[]>(() => salasSalvas());
-  const [esquecer, setEsquecer] = useState<SalaSalva | null>(null);
   const [sobre, setSobre] = useState(false);
   const [lider, setLider] = useState(false);
 
@@ -93,64 +84,12 @@ export function Inicio({ aoCriar }: { aoCriar: (m: Motor) => void }) {
         ) : (
           <CriarSala ident={ident} setIdent={setIdent} aoCriar={aoCriar} voltar={() => setTela("menu")} />
         )}
-        {tela === "menu" && lista.length > 0 && (
-          <section className="salas-salvas surgir" aria-label="Salas salvas neste celular">
-            <h2 className="mini-titulo">Salas salvas neste celular</h2>
-            <ul>
-              {lista.map((s) => (
-                <li key={s.id}>
-                  <button
-                    className="sala-salva"
-                    onClick={() => {
-                      tocar("toque");
-                      irParaSala(s.token, true);
-                    }}
-                  >
-                    <span className="sala-salva-icone">
-                      <Users size={20} />
-                    </span>
-                    <span className="sala-salva-textos">
-                      <strong>{s.nome}</strong>
-                      {s.detalhe && <small>{s.detalhe}</small>}
-                    </span>
-                    <ArrowRight size={18} />
-                  </button>
-                  <button
-                    className="botao-icone mini"
-                    aria-label={`Esquecer a sala ${s.nome}`}
-                    onClick={() => setEsquecer(s)}
-                  >
-                    <X size={16} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
       </main>
       <footer className="entrada-rodape">
         <button className="link" onClick={() => setSobre(true)}>
           Sobre e privacidade
         </button>
       </footer>
-      <Confirmar
-        aberto={!!esquecer}
-        titulo="Esquecer esta sala?"
-        texto={
-          <p>
-            <strong>{esquecer?.nome}</strong> sai da lista e o seu personagem dela é apagado deste celular. Para voltar,
-            entre de novo com o nome e a senha da sala.
-          </p>
-        }
-        confirmar="Esquecer"
-        perigo
-        aoConfirmar={() => {
-          if (esquecer) esquecerSala(esquecer.id);
-          setLista(salasSalvas());
-          setEsquecer(null);
-        }}
-        aoCancelar={() => setEsquecer(null)}
-      />
       <LiderInicio aberto={lider} aoFechar={() => setLider(false)} />
       <Sobre aberto={sobre} aoFechar={() => setSobre(false)} />
     </div>
@@ -175,8 +114,8 @@ function Opcoes({ irEntrar, irCriar }: { irEntrar: () => void; irCriar: () => vo
                 <User size={20} />
               </span>
               <span className="sala-salva-textos">
-                <strong>Entrar no Oscar</strong>
-                <small>{padrao.nome}</small>
+                <strong>Testar o Oscar</strong>
+                <small>Sala de teste: entre e experimente</small>
               </span>
               <ArrowRight size={18} />
             </button>
@@ -195,8 +134,8 @@ function Opcoes({ irEntrar, irCriar }: { irEntrar: () => void; irCriar: () => vo
                 <MonitorPlay size={20} />
               </span>
               <span className="sala-salva-textos">
-                <strong>Abrir o telão</strong>
-                <small>No computador ligado ao projetor</small>
+                <strong>Telão da sala de teste</strong>
+                <small>Para ver como fica no projetor</small>
               </span>
               <ArrowRight size={18} />
             </button>
@@ -214,8 +153,8 @@ function Opcoes({ irEntrar, irCriar }: { irEntrar: () => void; irCriar: () => vo
               <Lock size={20} />
             </span>
             <span className="sala-salva-textos">
-              <strong>Entrar em outra sala</strong>
-              <small>Oscar de outra célula, com senha</small>
+              <strong>Entrar em sala</strong>
+              <small>O Oscar da sua célula, com nome e senha</small>
             </span>
             <ArrowRight size={18} />
           </button>
@@ -234,7 +173,7 @@ function Opcoes({ irEntrar, irCriar }: { irEntrar: () => void; irCriar: () => vo
               </span>
               <span className="sala-salva-textos">
                 <strong>Criar sala</strong>
-                <small>Só para líderes</small>
+                <small>Só líderes com senha</small>
               </span>
               <ArrowRight size={18} />
             </button>
@@ -245,7 +184,7 @@ function Opcoes({ irEntrar, irCriar }: { irEntrar: () => void; irCriar: () => vo
   );
 }
 
-/** "Sou líder" da página inicial: abre o painel da célula padrão, como o botão de dentro da sala. */
+/** "Sou líder" da página inicial: abre o painel da sala de teste, como o botão de dentro da sala. */
 function LiderInicio({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => void }) {
   const padrao = celulaPadrao();
   const s = useSenhaLider({
@@ -253,7 +192,6 @@ function LiderInicio({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => vo
       const { celula, r } = await conferirNaPadrao(senha);
       if (r.status !== "ok") return r.status;
       if (!celula) return "sem-config";
-      lembrarSala({ id: celula.id, token: celula.token, nome: padrao?.nome ?? "Célula", detalhe: "" });
       A.usarSessao(false);
       Motor.guardarLideranca(celula.id, r.segredos, r.indice);
       irParaSala(celula.token, true);
@@ -277,7 +215,7 @@ function LiderInicio({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => vo
           <LockKeyhole size={28} />
         </div>
         <h2 className="modal-titulo">Área do líder</h2>
-        <p className="modal-texto">Digite a sua senha de líder para abrir o painel da {padrao.nome}.</p>
+        <p className="modal-texto">Digite a senha de líder da sala de teste para abrir o painel dela.</p>
         <CamposSenhaLider
           s={s}
           botao={
@@ -306,7 +244,7 @@ function Lembrar({ lembrar, setLembrar }: { lembrar: boolean; setLembrar: (v: bo
         <strong>Lembrar neste celular</strong>
         <small>
           {lembrar
-            ? "A sala e o seu personagem ficam salvos aqui para a próxima vez."
+            ? "O seu personagem fica salvo neste celular para a próxima vez."
             : "Nada fica salvo: ao fechar o site, este celular esquece a sala. Bom para celular emprestado."}
         </small>
       </span>
@@ -344,14 +282,6 @@ function EntrarNaSala({
           if (r.status === "achou") {
             tocar("ok");
             A.usarSessao(!lembrar);
-            const cel = await abrirToken(r.dados.token);
-            lembrarSala({
-              id: cel.id,
-              token: cel.token,
-              nome: r.dados.celula || id.celula,
-              detalhe: detalheDaSala(r.dados),
-              ...(r.dados.expiraEm ? { expiraEm: r.dados.expiraEm } : {}),
-            });
             irParaSala(r.dados.token, lembrar);
             return;
           }
@@ -454,20 +384,16 @@ function PortaoLider({
   voltar: () => void;
 }) {
   const tipo = useRef<TipoCriador>("pessoal");
-  // Com a senha pessoal, guarda (só na memória) as chaves dos líderes da célula, para a sala nova
-  // já sair liberada para todos eles (cada um abre o painel com a própria senha pessoal).
-  const mae = useRef<LideresDe | null>(null);
   const s = useSenhaLider({
     conferir: async (senha) => {
-      const { celula, r } = await conferirNaPadrao(senha);
+      const { r } = await conferirNaPadrao(senha);
       if (r.status === "ok" || r.status === "geral") {
         tipo.current = r.status === "ok" ? "pessoal" : "geral";
-        mae.current = r.status === "ok" && celula ? { celula, segredos: r.segredos } : null;
         return "ok";
       }
       return r.status;
     },
-    aoAcertar: (senha) => aoLiberar(senha, tipo.current, mae.current),
+    aoAcertar: (senha) => aoLiberar(senha, tipo.current, null),
     semConfig: "Não consegui conferir a senha agora. Confira a internet e tente de novo.",
   });
   return (
@@ -476,8 +402,8 @@ function PortaoLider({
         <LockKeyhole size={20} /> Criar sala: só para líderes
       </h2>
       <p className="dica">
-        Só líderes podem criar sala. Digite a sua senha de líder (a mesma do botão <strong>Sou líder</strong>) ou a
-        senha geral de líder.
+        Só líderes com senha criam sala. Digite a senha de líder que você recebeu para criar a sala da sua célula (com a
+        senha geral, a sala dura 3 dias).
       </p>
       <CamposSenhaLider
         s={s}
@@ -574,13 +500,6 @@ function FormCriarSala({
             });
             A.usarSessao(!lembrar);
             A.gravar("celula", g.celula.token);
-            lembrarSala({
-              id: g.celula.id,
-              token: g.celula.token,
-              nome: id.celula,
-              detalhe: detalheDaSala(id),
-              ...(expiraEm ? { expiraEm } : {}),
-            });
             history.replaceState(null, "", `${window.location.pathname}${window.location.search}#c=${g.celula.token}`);
             const motor = await Motor.abrir(g.celula, relays());
             await motor.assumirLideranca(g.segredos, g.docs);
@@ -627,9 +546,7 @@ function FormCriarSala({
       </label>
       <label className="campo">
         <span>
-          {temporaria
-            ? "Senha de líder desta sala (para você e os outros líderes abrirem o painel, mínimo 8 caracteres)"
-            : "Senha de líder desta sala (para líderes sem senha pessoal abrirem o painel, mínimo 8 caracteres)"}
+          {"Senha de líder desta sala (para você e os outros líderes abrirem o painel, mínimo 8 caracteres)"}
         </span>
         <input
           type="password"
@@ -652,7 +569,7 @@ function FormCriarSala({
         <p className="erro">
           {temporaria
             ? "Use uma senha diferente da senha geral: muita gente sabe a geral."
-            : "Use uma senha diferente da sua senha pessoal: esta você vai passar para os outros líderes da sala."}
+            : "Use uma senha diferente da senha que liberou o “Criar sala”: esta você vai passar para os outros líderes da sala."}
         </p>
       )}
       {!diferentes && (
@@ -668,7 +585,7 @@ function FormCriarSala({
         <ShieldCheck size={14} />{" "}
         {temporaria
           ? "Três senhas separadas: a senha geral só serviu para liberar a criação; a senha de líder da sala abre o painel desta sala (passe para os outros líderes, que podem usar o painel ao mesmo tempo); a senha da sala é a dos membros."
-          : "Os líderes da célula abrem o painel desta sala com a própria senha pessoal, pelo Sou líder, todos ao mesmo tempo se quiserem. A senha de líder da sala é para outros líderes que não têm senha pessoal; a senha da sala é a dos membros."}{" "}
+          : "Três senhas separadas: a que liberou o “Criar sala” não abre esta sala; a senha de líder da sala abre o painel desta sala (passe para os outros líderes, que podem usar o painel ao mesmo tempo); a senha da sala é a dos membros."}{" "}
         Em Ajustes dá para cadastrar mais senhas de líder.
       </p>
       <button className="botao primario largo" disabled={!pronto || criando}>

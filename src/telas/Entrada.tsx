@@ -1,8 +1,7 @@
 // Tela de entrada: a pessoa coloca a foto (é ela que aparece no telão) e o nome.
-// Líderes entram por "Sou líder" (aqui, na barra do membro ou no perfil): na célula padrão com a
-// senha pessoal; nas salas criadas, com a senha pessoal de qualquer líder da célula (se a sala foi
-// liberada para eles) ou com a senha de líder da sala. Qualquer pessoa da sala que tenha a senha
-// abre o painel, mesmo quem já entrou como membro.
+// Líderes entram por "Sou líder" (aqui, na barra do membro ou no perfil), com a senha de líder desta
+// sala: a senha de uma sala não abre a de outra. Qualquer pessoa da sala que tenha a senha abre o
+// painel, mesmo quem já entrou como membro.
 import { Camera, KeyRound, LoaderCircle, LockKeyhole, ShieldCheck, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Estrela, Retrato } from "../ui/cerimonia";
@@ -11,12 +10,13 @@ import { useMotor, useSala, useVersao } from "../ui/contexto";
 import { tocar } from "../ui/efeitos";
 import { Faixas, Marca, StatusConexao } from "../ui/marca";
 import { comprimirImagem, OPCOES_FOTO } from "../ui/foto";
-import { abrirTelao, celulaPadrao, conferirNaPadrao, ehCelulaPadrao, irParaInicio } from "../ui/navegacao";
-import { CamposSenhaLider, useSenhaLider, type ResultadoSenha } from "../ui/senhaLider";
+import { abrirTelao, ehCelulaPadrao, irParaInicio } from "../ui/navegacao";
+import { CamposSenhaLider, useSenhaLider, } from "../ui/senhaLider";
 import { Sobre } from "./Sobre";
 
 export function Titulo({ celula }: { celula?: string }) {
-  const nome = celula || celulaPadrao()?.nome || "Célula";
+  // Fora de uma sala o nome é geral ("Oscar da Célula"); dentro, é o nome da célula daquela sala.
+  const nome = celula || "Célula";
   return (
     <div className="titulo-hero">
       <Estrela tamanho={26} className="titulo-estrela" />
@@ -77,32 +77,12 @@ export function LoginLider({ aberto, aoFechar }: { aberto: boolean; aoFechar: ()
   useVersao();
   const pronta = m.temConfiguracao();
   const padrao = ehCelulaPadrao(m.celula.token);
-  const liberada = !padrao && m.liberadaParaCelula();
   const s = useSenhaLider({
-    conferir: async (senha): Promise<ResultadoSenha> => {
-      const r = await m.entrarComoLider(senha);
-      if (r !== "senha" || padrao) return r;
-      // Numa sala criada, a senha pessoal de qualquer líder da célula também abre o painel
-      // (pelo cofre da célula). A senha geral não abre: só cria salas temporárias.
-      try {
-        const { celula, r: naPadrao } = await conferirNaPadrao(senha);
-        if (naPadrao.status === "ok" && celula)
-          return (await m.entrarComoLiderDaCelula({ celula, segredos: naPadrao.segredos })) ? "ok" : "pessoal";
-        if (naPadrao.status === "geral") return "geral";
-      } catch {
-        /* sem como conferir agora: fica "não confere" */
-      }
-      return "senha";
-    },
+    // Só a senha de líder desta sala abre o painel dela: a senha de uma sala não abre a de outra.
+    conferir: (senha) => m.entrarComoLider(senha),
     aoAcertar: aoFechar,
-    ...(padrao
-      ? {}
-      : {
-          geral:
-            "Essa é a senha geral: ela só cria salas temporárias, na página inicial. Para abrir o painel desta sala, use a sua senha pessoal de líder ou a senha de líder da sala.",
-          pessoal:
-            "Essa é a sua senha pessoal, mas esta sala ainda não foi liberada para os líderes da célula. Peça para quem está no painel tocar em “Liberar para os líderes da célula”, em Ajustes, ou use a senha de líder da sala.",
-        }),
+    geral:
+      "Essa é uma senha geral: ela só serve para criar sala temporária, na página inicial. Para abrir o painel, use a senha de líder desta sala.",
   });
   const { limpar } = s;
 
@@ -119,14 +99,12 @@ export function LoginLider({ aberto, aoFechar }: { aberto: boolean; aoFechar: ()
         <h2 className="modal-titulo">Área do líder</h2>
         <p className="modal-texto">
           {padrao
-            ? "Digite a sua senha de líder para abrir o painel."
-            : liberada
-              ? "Digite a sua senha pessoal de líder ou a senha de líder desta sala para abrir o painel."
-              : "Digite a senha de líder desta sala para abrir o painel. Quem criou a sala passa essa senha para os outros líderes."}
+            ? "Digite a senha de líder da sala de teste para abrir o painel."
+            : "Digite a senha de líder desta sala para abrir o painel. Quem criou a sala passa essa senha para os outros líderes."}
         </p>
         <CamposSenhaLider
           s={s}
-          rotulo={padrao || liberada ? "Senha de líder" : "Senha de líder da sala"}
+          rotulo={padrao ? "Senha de líder" : "Senha de líder da sala"}
           bloqueado={!pronta}
           avisoBloqueado="Carregando a célula…"
           botao={

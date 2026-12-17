@@ -1,7 +1,8 @@
 # Oscar da Célula
 
-**Cada um coloca a foto, vota ao vivo pelo celular e o telão revela os vencedores.** Feito para a noite de Oscar da
-Célula Soma: um projetor com o telão, o celular do líder como controle remoto e o celular de cada pessoa para votar.
+**Cada um coloca a foto, vota ao vivo pelo celular e o telão revela os vencedores.** Feito para a noite de Oscar de
+qualquer célula: um projetor com o telão, o celular do líder como controle remoto e o celular de cada pessoa para votar.
+Cada célula tem a sua sala, com o nome dela.
 
 Site: https://05pedroleonel.github.io/oscar-da-celula/
 
@@ -20,7 +21,8 @@ Site: https://05pedroleonel.github.io/oscar-da-celula/
 
 **Telão (projetor)**
 
-- Abra pelo botão **Abrir o telão** da página inicial, pelo link em Ajustes ou por "Este computador é o telão".
+- Abra pelo link em Ajustes (Telão) ou por "Este computador é o telão", na entrada da sala. Na página inicial, o
+  **Telão da sala de teste** serve para experimentar.
 - Um clique liga o som e a tela cheia. Depois, tudo é controlado pelo celular do líder; o telão só assiste.
 - Mostra: tapete vermelho com as fotos e o QR, categoria (com a **imagem** dela, se tiver), contagem com "X de Y já
   votaram", o **desfile dos indicados** (o tapete vermelho desenrola, cada indicado entra como silhueta, os holofotes
@@ -54,10 +56,14 @@ Site: https://05pedroleonel.github.io/oscar-da-celula/
 
 ## Salas e senhas
 
-- A página inicial tem **Entrar no Oscar** (a célula padrão, `src/lib/padrao.ts`), **Abrir o telão**, **Entrar em
-  outra sala**, **Criar sala** e **Sou líder**, como nos outros sites da célula.
-- **Senhas pessoais** dos líderes abrem o painel da célula padrão e liberam criar salas. A **senha geral** só cria
-  salas temporárias (3 dias). Toda sala criada tem a sua senha de líder e a senha da sala (dos participantes).
+- O site é geral, para qualquer célula: fora de uma sala ele é o "Oscar da Célula", e o nome de cada célula aparece
+  só dentro da sala dela.
+- A página inicial tem **Testar o Oscar** e **Telão da sala de teste** (a **sala de teste**, `src/lib/padrao.ts`,
+  aberta para quem quiser experimentar), **Entrar em sala**, **Criar sala** e **Sou líder** (painel da sala de teste).
+  Não há atalho para sala nenhuma: cada sala só se acessa pelo QR Code dela ou pelo Entrar em sala.
+- As **senhas de líder da sala de teste** liberam criar salas permanentes; a **senha geral** só cria salas temporárias
+  (3 dias). Toda sala criada tem a sua própria senha de líder (só ela abre o painel dela) e a senha da sala (dos
+  participantes).
 - Sem servidor, as travas ficam no site: barram o uso normal, não alguém que monte as mensagens à mão.
 
 ## Sem servidor (no estilo do Dizisso)
@@ -87,7 +93,7 @@ npm run build
 - Teste da cerimônia inteira pelos relays: `node tests/rede.integracao.ts` (com brokers locais:
   `RELAYS=ws://127.0.0.1:18831/mqtt,ws://127.0.0.1:18832/mqtt node tests/rede.integracao.ts`).
 - Em localhost dá para usar relays locais (`?relay=ws://127.0.0.1:18831/mqtt`), simular vários aparelhos
-  (`?perfil=2`) e testar com outra célula padrão (`?padrao=<token>`). O telão é `#c=<token>&telao=1`.
+  (`?perfil=2`) e testar com outra sala de teste (`?padrao=<token>`). O telão é `#c=<token>&telao=1`.
 - Criar uma célula: `node scripts/criar-celula.ts "Nome"`, com as senhas na entrada padrão (uma por linha; as que
   começam com `geral:` são senhas gerais). Grava a gênese em `public/celulas/<id>.json` e mostra o token.
 - Publicação: a cada push na `main`, o GitHub Actions roda os testes, compila e publica no GitHub Pages.

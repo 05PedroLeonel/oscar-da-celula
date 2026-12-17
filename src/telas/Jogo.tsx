@@ -279,7 +279,7 @@ function Indicados({ e }: { e: Estado }) {
     if (eu && novo === eu.id) {
       tocar("conquista");
       vibrar([90, 60, 90, 60, 180]);
-      confete({ cores: ["#FFFFFF", "#DCE6F7", "#9CC0FF"], quantidade: 90 });
+      confete({ cores: ["#FFFFFF", "#F2E8D5", "#E3B955"], quantidade: 90 });
     } else vibrar(25);
   }, [visiveis, e.indicados, eu]);
 
@@ -372,7 +372,7 @@ function Revelacao({ e }: { e: Estado }) {
         if (ganhei) {
           tocar("nivel");
           vibrar([80, 50, 80, 50, 160]);
-          confete({ cores: ["#FFFFFF", "#DCE6F7", "#9CC0FF", "#5B8DEF"], quantidade: 200 });
+          confete({ cores: ["#FFFFFF", "#F2E8D5", "#E3B955", "#C8102E"], quantidade: 200 });
         } else tocar("conquista");
       });
   }, [base, meuPasso, fim, ganhei]);

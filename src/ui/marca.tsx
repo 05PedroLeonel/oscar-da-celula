@@ -1,4 +1,4 @@
-// Identidade visual: azul-marinho com dois holofotes brancos e a estrela de quatro pontas.
+// Identidade visual: preto, vermelho e dourado, com dois holofotes dourados e a estrela de quatro pontas.
 // Também o selo "Ao vivo" da conexão com os relays.
 import { Wifi, WifiOff } from "lucide-react";
 import { Estrela } from "./cerimonia";

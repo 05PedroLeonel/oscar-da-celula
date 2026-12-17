@@ -46,7 +46,7 @@ import { confete } from "../ui/efeitos";
 import { linkDaCelula, QrCode } from "../ui/qr";
 import * as Som from "../ui/sons";
 
-const CORES_CONFETE = ["#FFFFFF", "#FFFFFF", "#DCE6F7", "#9CC0FF", "#5B8DEF", "#B9C7E2"];
+const CORES_CONFETE = ["#FFFFFF", "#FFFFFF", "#F2E8D5", "#E3B955", "#C8102E", "#EAD39A"];
 
 export function Telao() {
   const m = useMotor();
@@ -539,9 +539,9 @@ function Tapete({ animar, apagado }: { animar: boolean; apagado?: boolean }) {
             <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
           </radialGradient>
           <linearGradient id="tapete-metal" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#8a99bb" />
+            <stop offset="0" stopColor="#ab9c80" />
             <stop offset="0.45" stopColor="#ffffff" />
-            <stop offset="1" stopColor="#9aa9c8" />
+            <stop offset="1" stopColor="#b8aa8f" />
           </linearGradient>
           <radialGradient id="tapete-porta" cx="0.5" cy="1" r="0.6">
             <stop offset="0" stopColor="#ffffff" stopOpacity="0.55" />
@@ -579,7 +579,7 @@ function Tapete({ animar, apagado }: { animar: boolean; apagado?: boolean }) {
               <g key={k}>
                 <rect x={p.x - p.w / 2} y={p.y - p.h} width={p.w} height={p.h} rx={p.w / 3} fill="url(#tapete-metal)" />
                 <circle cx={p.x} cy={p.y - p.h} r={p.w * 0.85} fill="url(#tapete-metal)" />
-                <ellipse cx={p.x} cy={p.y} rx={p.w * 1.6} ry={p.w * 0.45} fill="#c9d3ea" fillOpacity="0.55" />
+                <ellipse cx={p.x} cy={p.y} rx={p.w * 1.6} ry={p.w * 0.45} fill="#ecdfbf" fillOpacity="0.55" />
               </g>
             ))}
           </g>
@@ -926,7 +926,7 @@ function PessoaRevelacao({
   const largNome = largura ? (largura - 1.2) / pos.s : 26;
   return (
     <div
-      className={`rev-pessoa ${modo} ${lugar === 1 ? "primeiro" : ""} ${lugar === null ? "sem-lugar" : ""}`}
+      className={`rev-pessoa ${modo} ${lugar === 1 ? "primeiro" : ""} ${lugar === null ? "sem-lugar" : `lugar-${lugar}`}`}
       aria-hidden={modo === "fora" ? true : undefined}
       style={estilo({
         translate: `calc(var(--u) * ${(pos.x - 8).toFixed(2)}) calc(var(--u) * ${pos.y.toFixed(2)})`,

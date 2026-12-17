@@ -1,9 +1,11 @@
 // Card do vencedor para o story (1080 × 1920): foto na moldura de arco, categoria e nome.
 // Desenhado num canvas neste aparelho; nada sai daqui sem a pessoa compartilhar ou baixar.
 
-const MARINHO = "#06132e";
-const MARINHO_2 = "#0b1e44";
-const GELO = "#dce6f7";
+const PRETO = "#0b0b0c";
+const PRETO_2 = "#1a0a0d";
+const OURO = "#e3b955";
+const VERMELHO = "200,16,46";
+const MARFIM = "#f2e8d5";
 const SERIF = '"Bodoni Moda Variable", "Bodoni Moda", Didot, Georgia, serif';
 const SANS = '"Outfit Variable", "Outfit", system-ui, sans-serif';
 
@@ -98,10 +100,10 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
   const c = canvas.getContext("2d");
   if (!c) throw new Error("Sem canvas");
 
-  // Fundo marinho com dois holofotes brancos vindo dos cantos de cima.
+  // Fundo preto com dois holofotes dourados vindo dos cantos de cima e o tapete vermelho embaixo.
   const fundo = c.createLinearGradient(0, 0, 0, H);
-  fundo.addColorStop(0, MARINHO);
-  fundo.addColorStop(1, MARINHO_2);
+  fundo.addColorStop(0, PRETO);
+  fundo.addColorStop(1, PRETO_2);
   c.fillStyle = fundo;
   c.fillRect(0, 0, W, H);
   for (const lado of [-1, 1]) {
@@ -109,8 +111,8 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
     c.translate(W / 2 + lado * 620, -120);
     c.rotate(lado * -0.42);
     const feixe = c.createLinearGradient(0, 0, 0, 1700);
-    feixe.addColorStop(0, "rgba(255,255,255,0.22)");
-    feixe.addColorStop(1, "rgba(255,255,255,0)");
+    feixe.addColorStop(0, "rgba(255,221,150,0.22)");
+    feixe.addColorStop(1, "rgba(255,221,150,0)");
     c.fillStyle = feixe;
     c.beginPath();
     c.moveTo(-40, 0);
@@ -122,13 +124,18 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
     c.restore();
   }
   const halo = c.createRadialGradient(W / 2, 1010, 60, W / 2, 1010, 640);
-  halo.addColorStop(0, "rgba(255,255,255,0.16)");
-  halo.addColorStop(1, "rgba(255,255,255,0)");
+  halo.addColorStop(0, "rgba(255,221,150,0.16)");
+  halo.addColorStop(1, "rgba(255,221,150,0)");
   c.fillStyle = halo;
   c.fillRect(0, 300, W, 1400);
+  const tapete = c.createLinearGradient(0, H - 420, 0, H);
+  tapete.addColorStop(0, `rgba(${VERMELHO},0)`);
+  tapete.addColorStop(1, `rgba(${VERMELHO},0.42)`);
+  c.fillStyle = tapete;
+  c.fillRect(0, H - 420, W, 420);
 
-  // Topo: estrela e "Oscar da <célula>".
-  c.fillStyle = "#fff";
+  // Topo: estrela e "Oscar da <célula>", em dourado.
+  c.fillStyle = OURO;
   estrela(c, W / 2, 150, 26);
   c.textAlign = "center";
   c.textBaseline = "alphabetic";
@@ -136,6 +143,7 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
   c.fillText(`Oscar da ${d.celula}`, W / 2, 250);
 
   // Categoria.
+  c.fillStyle = "#fff";
   c.font = `600 76px ${SERIF}`;
   const cat = linhas(c, d.categoria, W - 160, 3);
   let y = 390;
@@ -166,19 +174,19 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
   } else {
     c.fillStyle = d.cor;
     c.fillRect(fx, fy, fw, fh);
-    c.fillStyle = MARINHO;
+    c.fillStyle = PRETO;
     c.font = `600 230px ${SERIF}`;
     c.textBaseline = "middle";
     c.fillText(iniciais(d.nome), W / 2, fy + fh / 2 + 20);
     c.textBaseline = "alphabetic";
   }
   c.restore();
-  c.strokeStyle = "#fff";
+  c.strokeStyle = OURO;
   c.lineWidth = 5;
   arco(c, fx, fy, fw, fh, 26);
   c.stroke();
   c.lineWidth = 2;
-  c.strokeStyle = "rgba(255,255,255,0.55)";
+  c.strokeStyle = "rgba(227,185,85,0.55)";
   arco(c, fx - 22, fy - 22, fw + 44, fh + 44, 40);
   c.stroke();
 
@@ -190,17 +198,18 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
     const mr = 86;
     c.beginPath();
     c.arc(mx, my, mr + 12, 0, Math.PI * 2);
-    c.fillStyle = "rgba(255,255,255,0.7)";
+    c.fillStyle = "rgba(227,185,85,0.7)";
     c.fill();
     c.beginPath();
     c.arc(mx, my, mr + 6, 0, Math.PI * 2);
-    c.fillStyle = MARINHO;
+    c.fillStyle = PRETO;
     c.fill();
     c.beginPath();
     c.arc(mx, my, mr, 0, Math.PI * 2);
-    c.fillStyle = "#fff";
+    // medalha de ouro, prata ou bronze
+    c.fillStyle = lugar === 1 ? OURO : lugar === 2 ? "#c0c4cc" : lugar === 3 ? "#cd7f32" : "#fff";
     c.fill();
-    c.fillStyle = MARINHO;
+    c.fillStyle = PRETO;
     c.textAlign = "center";
     c.font = `600 74px ${SERIF}`;
     c.fillText(`${lugar}º`, mx, my + 8);
@@ -216,7 +225,7 @@ export async function gerarCard(d: DadosCard): Promise<Blob> {
     c.fillText(l, W / 2, yn);
     yn += 100;
   }
-  c.fillStyle = GELO;
+  c.fillStyle = MARFIM;
   c.font = `400 40px ${SANS}`;
   c.fillText(`Votação da célula, ${fmtData.format(new Date(d.quando))}`, W / 2, Math.min(yn + 10, H - 120));
 

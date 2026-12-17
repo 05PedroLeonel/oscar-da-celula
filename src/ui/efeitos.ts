@@ -107,7 +107,7 @@ export function confete(opcoes: { cores?: string[]; quantidade?: number; origemY
     return;
   }
   c.scale(dpr, dpr);
-  const cores = opcoes.cores ?? ["#FFFFFF", "#DCE6F7", "#9CC0FF", "#5B8DEF", "#B9C7E2"];
+  const cores = opcoes.cores ?? ["#FFFFFF", "#F2E8D5", "#E3B955", "#C8102E", "#EAD39A"];
   const n = opcoes.quantidade ?? 150;
   const ps = Array.from({ length: n }, () => ({
     x: W / 2 + (Math.random() - 0.5) * W * 0.35,

@@ -37,7 +37,7 @@ export function Retrato({
   className?: string;
 }) {
   const n = p?.nome ?? nome ?? "?";
-  const cor = p?.cor ?? "#9CC0FF";
+  const cor = p?.cor ?? "#E3B955";
   return (
     <span
       className={`retrato ${selecionado ? "selecionado" : ""} ${apagado ? "apagado" : ""} ${className}`}

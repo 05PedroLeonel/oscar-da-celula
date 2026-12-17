@@ -7,7 +7,10 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
       <div className="texto-longo">
         <h2>Como funciona</h2>
         <ol>
-          <li>Você entra pelo QR Code do telão ou pelo link que o líder mandou.</li>
+          <li>
+            Você entra pelo QR Code do telão, pelo link que o líder mandou ou pelo <strong>Entrar em sala</strong>, com o
+            nome e a senha da sala. Para só experimentar, use a <strong>sala de teste</strong> da página inicial.
+          </li>
           <li>Coloca o seu nome e uma foto. É ela que aparece no telão se você for indicado ou ganhar.</li>
           <li>
             Os líderes mostram uma categoria por vez. Dependendo da categoria, a votação já decide ou primeiro o

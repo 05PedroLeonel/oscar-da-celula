@@ -16,13 +16,13 @@ import { tocar } from "./efeitos";
 /** Cores de quem não tem foto: branco e azuis primeiro (a cara do Oscar da célula), depois tons para diferenciar. */
 export const CORES_PERSONAGEM = [
   "#FFFFFF",
-  "#9CC0FF",
-  "#5B8DEF",
-  "#2F5FD0",
-  "#B9C7E2",
-  "#7FD1E8",
-  "#C9B8FF",
-  "#8EE3C8",
+  "#E3B955",
+  "#C8102E",
+  "#8E0B1F",
+  "#EAD39A",
+  "#CD7F32",
+  "#E58A6B",
+  "#C0C4CC",
 ];
 
 export function iniciais(nome: string): string {
@@ -42,7 +42,7 @@ export function corTexto(hex: string): string {
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
   const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return l > 0.36 ? "#1B1F2A" : "#FFFFFF";
+  return l > 0.36 ? "#141210" : "#FFFFFF";
 }
 
 export const estilo = (o: Record<string, string | number | undefined>): CSSProperties => o as CSSProperties;

@@ -105,7 +105,7 @@ export const SUGESTOES: Sugestao[] = [
   { titulo: "Amém Mais Alto", descricao: "Dá para ouvir lá do fundo." },
   { titulo: "Adorador(a) do Ano", descricao: "Adora com o coração inteiro." },
   { titulo: "Intercessor(a) do Ano", descricao: "Lembra de orar por todo mundo." },
-  { titulo: "Célula Soma em Pessoa", descricao: "Quem melhor representa a nossa célula." },
+  { titulo: "A Célula em Pessoa", descricao: "Quem melhor representa a nossa célula." },
 ];
 
 /** Categorias que já vêm escolhidas numa sala nova (o líder muda à vontade). */
