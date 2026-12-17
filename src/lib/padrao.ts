@@ -1,12 +1,13 @@
 // Sala de teste (homologação): é a opção "Testar o Oscar" da página inicial. Qualquer pessoa pode
 // entrar nela para experimentar o site. Nenhuma célula de verdade fica aqui: cada célula tem a sua sala,
 // que só se acessa pelo QR Code dela ou pelo "Entrar em sala" (nome e senha).
-// As senhas de líder da sala de teste valem no "Sou líder" da página inicial e são as que liberam o
-// "Criar sala" (só líderes com senha criam salas).
-// A senha geral dela (se houver) cria só salas temporárias (3 dias).
+// As senhas pessoais de líder da sala de teste valem no "Sou líder" da página inicial e liberam o
+// "Criar sala" (só líderes com senha criam salas). A senha geral (líder central) só libera o "Criar sala"
+// para salas temporárias (3 dias) e não abre painel nenhum. As senhas não ficam no código: cada uma é
+// um cofre cifrado na gênese da sala de teste (public/celulas/<id>.json).
 // O token abaixo é a chave da sala de teste: quem abrir o site entra nela, e é para ser assim.
 // Sem esta constante (null), somem "Testar o Oscar", "Sou líder" e "Criar sala" da página inicial.
 export const CELULA_PADRAO: { nome: string; token: string } | null = {
   nome: "Sala de teste",
-  token: "lBW6s6g3tjpCOg-VuYREYxu6v1FqWIQ10rMsgsM0l-w.JIosORyV8RUN1QMYZUTxSQ",
+  token: "eZyRBEKzFMZIXczSBR4B4jsgPwu57FmRpDQwniilHwA.JkEJ--zHeSaPA3uwHiZoBQ",
 };

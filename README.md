@@ -69,8 +69,8 @@ Site novo: um item a mais em `src/lib/sites.ts`, em cada um dos sites.
   aberta para quem quiser experimentar), **Entrar em sala**, **Criar sala** e **Sou líder** (painel da sala de teste).
   Não há atalho para sala nenhuma: cada sala só se acessa pelo QR Code dela ou pelo Entrar em sala.
 - As **senhas de líder da sala de teste** liberam criar salas permanentes; a **senha geral** só cria salas temporárias
-  (3 dias). Toda sala criada tem a sua própria senha de líder (só ela abre o painel dela) e a senha da sala (dos
-  participantes).
+  (3 dias) e não abre painel nenhum. Toda sala criada tem a sua própria senha de líder (só ela abre o painel dela) e a
+  senha da sala (dos participantes). Os cofres usam o mesmo sal: a conferência deriva a senha uma vez só.
 - Sem servidor, as travas ficam no site: barram o uso normal, não alguém que monte as mensagens à mão.
 
 ## Sem servidor (no estilo do Dizisso)
